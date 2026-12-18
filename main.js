@@ -1352,3 +1352,276 @@
     .forEach(function (pair) { var el = $(pair[0]); if (el) el.addEventListener("input", pair[1]); });
   renderSubnet(); renderDbm(); renderRf();
 })();
+
+/* Iteration 2: world clock + timestamp + copy buttons. Pure local;
+   the clock only ticks while its card is on screen and the tab is
+   visible, so it costs nothing the rest of the time. */
+(function () {
+  var ZONES = [["北京", "Asia/Shanghai"], ["UTC", "UTC"], ["东京", "Asia/Tokyo"],
+    ["伦敦", "Europe/London"], ["纽约", "America/New_York"], ["洛杉矶", "America/Los_Angeles"]];
+  var WD = "日一二三四五六", fmts = {};
+  function parts(ms, tz) {
+    if (!fmts[tz]) fmts[tz] = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23",
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    var o = {};
+    fmts[tz].formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = p.value; });
+    return o;
+  }
+  function zoned(ms, tz) {
+    var p = parts(ms, tz);
+    var wd = new Date(Date.UTC(+p.year, p.month - 1, +p.day)).getUTCDay();
+    return p.year + "-" + p.month + "-" + p.day + " 周" + WD[wd] + " " +
+      p.hour + ":" + p.minute + ":" + p.second;
+  }
+  /* the zone's UTC offset at that instant, DST included: read the
+     wall clock in the zone, see how far it is from the real instant */
+  function offsetMs(ms, tz) {
+    var p = parts(ms, tz);
+    return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) -
+      Math.floor(ms / 1000) * 1000;
+  }
+  function diffLabel(ms, tz, localOff) {
+    if (localOff == null) localOff = -new Date(ms).getTimezoneOffset() * 60000;
+    var d = Math.round((offsetMs(ms, tz) - localOff) / 60000);
+    if (!d) return "与本地相同";
+    var a = Math.abs(d), h = Math.floor(a / 60), m = a % 60;
+    return (d > 0 ? "快 " : "慢 ") + (h ? h + " 小时" : "") + (m ? (h ? " " : "") + m + " 分" : "");
+  }
+  function fmtDate(ms, utc) {
+    var d = new Date(ms), g = utc ? "getUTC" : "get";
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d[g + "FullYear"]() + "-" + p(d[g + "Month"]() + 1) + "-" + p(d[g + "Date"]()) +
+      " 周" + WD[d[g + "Day"]()] + " " + p(d[g + "Hours"]()) + ":" + p(d[g + "Minutes"]()) +
+      ":" + p(d[g + "Seconds"]());
+  }
+  /* under 1e10 reads as seconds (that covers to 2286), over it as
+     milliseconds; a decimal point always means seconds */
+  function parseTimestamp(v) {
+    v = String(v == null ? "" : v).trim();
+    if (!/^-?\d+(\.\d+)?$/.test(v)) return null;
+    var n = Number(v), sec = v.indexOf(".") >= 0 || Math.abs(n) < 1e10;
+    var ms = Math.round(sec ? n * 1000 : n);
+    return isFinite(ms) && !isNaN(new Date(ms)) ? { ms: ms, unit: sec ? "秒" : "毫秒" } : null;
+  }
+  function fromDatetime(v) { /* datetime-local value, read as local time */
+    if (!v) return null;
+    var ms = new Date(v).getTime();
+    return isNaN(ms) ? null : ms;
+  }
+  function subnetText(r) {
+    return "网络地址 " + r.network + "/" + r.bits + "\n子网掩码 " + r.mask +
+      "\n广播地址 " + r.broadcast + "\n可用范围 " + r.first + " - " + r.last +
+      "\n地址总数 " + r.total + " · 可用主机 " + r.hosts +
+      (r.private ? "\n私有地址段（RFC 1918）" : "");
+  }
+  function copyText(text) { /* resolves true/false, never rejects */
+    function fallback() {
+      try {
+        var t = document.createElement("textarea");
+        t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select();
+        var ok = document.execCommand("copy"); t.remove(); return !!ok;
+      } catch (e) { return false; }
+    }
+    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText)
+      return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
+    return Promise.resolve(fallback());
+  }
+  var api = { ZONES: ZONES, zoned: zoned, offsetMs: offsetMs, diffLabel: diffLabel,
+    fmtDate: fmtDate, parseTimestamp: parseTimestamp, fromDatetime: fromDatetime,
+    subnetText: subnetText, copyText: copyText };
+  if (typeof window !== "undefined") window.__timeTools = api;
+  if (typeof document === "undefined") return;
+  function $(id) { return document.getElementById(id); }
+  var clockCard = $("tool-clock-card"), tsCard = $("tool-ts-card"),
+      list = $("tool-clock"), nowEl = $("tool-ts-now"), rows = null;
+  function renderClock(now) {
+    if (!list) return;
+    if (!rows) { /* build the six rows once, then only swap text */
+      rows = ZONES.map(function (z) {
+        var li = document.createElement("li");
+        li.innerHTML = '<span class="clock-city"></span><span class="clock-time"></span><span class="clock-diff"></span>';
+        li.children[0].textContent = z[0];
+        list.appendChild(li);
+        return li;
+      });
+    }
+    ZONES.forEach(function (z, i) {
+      rows[i].children[1].textContent = zoned(now, z[1]);
+      rows[i].children[2].textContent = diffLabel(now, z[1]);
+    });
+  }
+  var vis = { clock: false, ts: false }, timer = 0;
+  function tick() {
+    var now = Date.now();
+    if (vis.clock) renderClock(now);
+    if (vis.ts && nowEl) nowEl.textContent = String(Math.floor(now / 1000));
+  }
+  function loop() { tick(); timer = window.setTimeout(loop, 1020 - Date.now() % 1000); }
+  function sync() {
+    var run = (vis.clock || vis.ts) && !document.hidden;
+    if (run && !timer) loop();
+    else if (!run && timer) { window.clearTimeout(timer); timer = 0; }
+  }
+  if (typeof IntersectionObserver !== "undefined" && (clockCard || tsCard)) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        vis[e.target === clockCard ? "clock" : "ts"] = e.isIntersecting;
+      });
+      sync();
+    });
+    if (clockCard) io.observe(clockCard);
+    if (tsCard) io.observe(tsCard);
+  } else { vis.clock = vis.ts = true; sync(); }
+  document.addEventListener("visibilitychange", sync);
+
+  function bothTimes(ms) {
+    return "本地 <b>" + fmtDate(ms) + "</b><br>UTC <b>" + fmtDate(ms, true) + "</b>";
+  }
+  var ts = $("tool-ts"), tsOut = $("tool-ts-out"), dt = $("tool-dt"), dtOut = $("tool-dt-out");
+  if (ts && tsOut) ts.addEventListener("input", function () {
+    if (!ts.value.trim()) { tsOut.innerHTML = ""; return; }
+    var r = parseTimestamp(ts.value);
+    tsOut.innerHTML = r ? "按<b>" + r.unit + "</b>认<br>" + bothTimes(r.ms) +
+      "<br>秒 <b>" + r.ms / 1000 + "</b> · 毫秒 <b>" + r.ms + "</b>" :
+      '<span class="tool-err">认不出这个时间戳。日志里那种纯数字才行，比如 1700000000。</span>';
+  });
+  if (dt && dtOut) {
+    var renderDt = function () {
+      var ms = fromDatetime(dt.value);
+      dtOut.innerHTML = ms == null ? "" : "秒 <b>" + Math.floor(ms / 1000) + "</b> · 毫秒 <b>" +
+        ms + "</b><br>UTC <b>" + fmtDate(ms, true) + "</b>";
+    };
+    dt.addEventListener("input", renderDt);
+    dt.addEventListener("change", renderDt);
+  }
+  function wireCopy(btnId, statusId, getText, badMsg) {
+    var btn = $(btnId), status = $(statusId);
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var text = getText();
+      if (text == null) { if (status) status.textContent = badMsg; return; }
+      copyText(text).then(function (ok) {
+        if (status) status.textContent = ok ? "复制好了。" :
+          "这个浏览器不让自动复制——手动选中上面的内容复制吧。";
+      });
+    });
+  }
+  wireCopy("tool-subnet-copy", "tool-subnet-copy-status", function () {
+    var el = $("tool-cidr"), r = el && window.__toolTools && window.__toolTools.subnet(el.value);
+    return r ? subnetText(r) : null;
+  }, "先把 IP / 前缀填对，才有东西可复制。");
+  wireCopy("tool-ts-copy", "tool-ts-copy-status", function () {
+    var sec = String(Math.floor(Date.now() / 1000));
+    if (nowEl) nowEl.textContent = sec;
+    return sec;
+  }, "");
+})();
+
+/* Iteration 2: terminal easter egg. Local only, built on first open;
+   backquote or the footer button, never steals keys from a form. */
+(function () {
+  var GO = { top: "top", home: "top", "star-one": "star-one", starone: "star-one",
+    directions: "directions", projects: "projects", about: "about", privacy: "privacy",
+    calendar: "calendar", tools: "tools", links: "links" };
+  var HELP = "能用的命令：\n" +
+    "  star-one / directions / projects / privacy / calendar / tools / links / top\n" +
+    "      跳到那一节（go tools 这样写也行，关于我是 go about）\n" +
+    "  about   这站是什么\n" +
+    "  date    现在几点，本地和 UTC\n" +
+    "  clear   清屏\n" +
+    "  exit    关掉，Esc 也行";
+  var ABOUT = "Star Page（RJY）的主站，纯静态，GitHub Pages 托管。\n" +
+    "Star One 是开源专栏，目前是 XyzInfo；还有隐私检查、日历和通信工具箱。\n" +
+    "本站不放统计，联网的地方页面里都写明了。看原文输入 go about。";
+  function parseCommand(raw) {
+    var parts = String(raw || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!parts.length) return { type: "empty" };
+    var c = parts[0];
+    if (c === "help" || c === "?") return { type: "print", text: HELP };
+    if (c === "about") return { type: "print", text: ABOUT };
+    if (c === "date" || c === "clear") return { type: c };
+    if (c === "exit" || c === "quit") return { type: "exit" };
+    if (c === "go") return GO[parts[1]] ? { type: "go", id: GO[parts[1]] } :
+      { type: "error", text: "go 后面跟一个板块名，比如 go tools。输入 help 看名单。" };
+    if (GO[c]) return { type: "go", id: GO[c] };
+    return { type: "error", text: "没这个命令：" + c + "。输入 help 看能用的。" };
+  }
+  function typing(el) {
+    return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" ||
+      el.tagName === "SELECT" || el.isContentEditable === true);
+  }
+  if (typeof window !== "undefined") window.__termTools = { parseCommand: parseCommand, GO: GO, typing: typing };
+  if (typeof document === "undefined") return;
+  var wrap = null, out = null, input = null, closeBtn = null, lastFocus = null, isOpen = false;
+  function print(text, cls) {
+    var d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.textContent = text; /* textContent, so typed input can never become markup */
+    out.appendChild(d);
+    out.scrollTop = out.scrollHeight;
+  }
+  function close(restore) {
+    if (!isOpen) return;
+    isOpen = false; wrap.hidden = true;
+    if (restore !== false && lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function run(raw) {
+    var r = parseCommand(raw);
+    if (r.type === "empty") return;
+    if (r.type === "clear") { out.textContent = ""; return; }
+    if (r.type === "exit") { close(); return; }
+    print("rjy@star-page:~$ " + raw.trim(), "term-echo");
+    if (r.type === "print") print(r.text);
+    else if (r.type === "error") print(r.text, "term-err");
+    else if (r.type === "date") {
+      var t = window.__timeTools, now = Date.now();
+      print(t ? "本地 " + t.fmtDate(now) + "\nUTC  " + t.fmtDate(now, true) : new Date(now).toString());
+    } else if (r.type === "go") {
+      var el = document.getElementById(r.id);
+      if (!el) { print("那一节好像不在了。", "term-err"); return; }
+      close(false);
+      el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ behavior:
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      if (window.history && window.history.replaceState) window.history.replaceState(null, "", "#" + r.id);
+    }
+  }
+  function init() { /* first open only: the rest of the visit pays nothing */
+    wrap = document.getElementById("term-wrap");
+    out = document.getElementById("term-out");
+    input = document.getElementById("term-input");
+    closeBtn = document.getElementById("term-close");
+    if (!wrap || !out || !input || !closeBtn) return false;
+    print("Star Page 本地终端。输入 help 看能用的命令。");
+    closeBtn.addEventListener("click", function () { close(); });
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
+    input.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      var v = input.value; input.value = ""; run(v);
+    });
+    wrap.addEventListener("keydown", function (e) { /* keep Tab inside the dialog */
+      if (e.key !== "Tab") return;
+      if (e.shiftKey && document.activeElement === closeBtn) { e.preventDefault(); input.focus(); }
+      else if (!e.shiftKey && document.activeElement === input) { e.preventDefault(); closeBtn.focus(); }
+    });
+    return true;
+  }
+  function open() {
+    if (!wrap && !init()) return;
+    if (isOpen) return;
+    lastFocus = document.activeElement;
+    isOpen = true; wrap.hidden = false; input.focus();
+  }
+  var openBtn = document.getElementById("term-open");
+  if (openBtn) openBtn.addEventListener("click", open);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && isOpen) close();
+    else if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey &&
+             !typing(document.activeElement)) {
+      e.preventDefault();
+      if (isOpen) close(); else open();
+    }
+  });
+})();

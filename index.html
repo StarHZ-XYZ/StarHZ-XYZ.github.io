@@ -302,6 +302,10 @@
             <input id="tool-cidr" type="text" autocomplete="off" spellcheck="false" value="192.168.1.10/24" placeholder="例如 10.0.0.5/26">
           </div>
           <div class="fun-output tool-out" id="tool-subnet-out" aria-live="polite"></div>
+          <div class="fun-actions">
+            <button class="btn" type="button" id="tool-subnet-copy">复制结果</button>
+          </div>
+          <p class="fun-status" id="tool-subnet-copy-status" role="status"></p>
         </article>
         <article class="fun-card">
           <h3>功率换算</h3>
@@ -325,6 +329,31 @@
           <div class="fun-output tool-out" id="tool-rf-out" aria-live="polite"></div>
           <p class="fun-fine">自由空间损耗是理想值：真实环境还有墙、树、雨和多径，只会比这个更差。</p>
         </article>
+        <article class="fun-card" id="tool-clock-card">
+          <h3>世界时钟</h3>
+          <p class="card-en">TIME ZONES · LOCAL</p>
+          <p>日志时间对不上时，先看它记的是哪个时区。</p>
+          <ul class="clock-list" id="tool-clock"></ul>
+          <p class="fun-fine">时差是相对你这台设备当前时区的，夏令时按浏览器自带的时区规则算。卡片不在屏幕上时不走秒。</p>
+        </article>
+        <article class="fun-card" id="tool-ts-card">
+          <h3>时间戳换算</h3>
+          <p class="card-en">UNIX TIMESTAMP</p>
+          <p>设备日志里那串数字，粘进来就知道是几点。</p>
+          <p class="tool-now">当前（秒）<b id="tool-ts-now">—</b>
+            <button class="btn btn-small" type="button" id="tool-ts-copy">复制</button></p>
+          <p class="fun-status" id="tool-ts-copy-status" role="status"></p>
+          <div class="fun-form">
+            <label class="fun-label" for="tool-ts">时间戳（秒 / 毫秒自动认）</label>
+            <input id="tool-ts" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="例如 1700000000">
+          </div>
+          <div class="fun-output tool-out" id="tool-ts-out" aria-live="polite"></div>
+          <div class="fun-form">
+            <label class="fun-label" for="tool-dt">反过来：本地日期时间</label>
+            <input id="tool-dt" type="datetime-local" step="1">
+          </div>
+          <div class="fun-output tool-out" id="tool-dt-out" aria-live="polite"></div>
+        </article>
       </div>
       <noscript><p class="section-note">工具箱需要 JavaScript 在本地算。</p></noscript>
     </section>
@@ -340,6 +369,16 @@
         </li>
       </ul>
       <p class="section-note">这里是我的主站，由 GitHub Pages 托管。代码和项目问题可以走 GitHub。公开邮箱准备好后会补在下面。</p>
+      <details class="changelog">
+        <summary>更新日志</summary>
+        <p class="changelog-date">2026-12-18</p>
+        <ul>
+          <li>工具箱加世界时钟和时间戳换算，子网结果可以一键复制；加了终端彩蛋（按 <kbd>`</kbd> 键，或页脚的终端按钮）。</li>
+          <li>加通信工具箱：子网计算、功率换算、频率波长与自由空间损耗。导航会标出正在看的板块。</li>
+          <li>加本地隐私检查，和新历旧历日历（节气、节日、倒数日）。</li>
+          <li>主站上线：Star One 开源专栏、方向、实践、关于我，本地 Canvas 星空和四季。</li>
+        </ul>
+      </details>
     </section>
   </main>
 
@@ -362,7 +401,23 @@
     </section>
     <p><span class="pixel-star small" aria-hidden="true"></span> Star Page（RJY）· Star One 开源专栏</p>
     <p class="foot-note">主站 · GitHub Pages 托管 · 本站无统计 · 威胁图自动连卡巴斯基，其他工具点了才联网</p>
+    <p><button class="term-open" id="term-open" type="button" aria-haspopup="dialog">&gt;_ 终端</button></p>
   </footer>
+
+  <div class="term-wrap" id="term-wrap" hidden>
+    <section class="term" role="dialog" aria-modal="true" aria-label="站内终端">
+      <div class="term-bar">
+        <span>star-page — 本地终端</span>
+        <button type="button" id="term-close" aria-label="关闭终端">×</button>
+      </div>
+      <div class="term-out" id="term-out" aria-live="polite"></div>
+      <div class="term-line">
+        <span aria-hidden="true">rjy@star-page:~$</span>
+        <input id="term-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"
+               aria-label="终端命令，输入 help 看能用的命令" placeholder="help">
+      </div>
+    </section>
+  </div>
 
   <div class="season-switch" id="season-switch" role="group" aria-label="四季效果" hidden>
     <button type="button" data-season="auto" aria-pressed="false" title="按当前日期">自动</button>
