@@ -612,7 +612,7 @@
     }).join("");
   }
 
-  var privBtn = $("privacy-run"), privOut = $("privacy-out");
+  var privBtn = $("privacy-run"), privOut = $("privacy-out"), privStatus = $("privacy-status");
   function runLocal() {
     busy(privBtn, true, "检查中…");
     var base = collectLocal();
@@ -654,9 +654,13 @@
         "单看每一项都不算什么，拼在一起就可能把你和别人区分开——这就是浏览器指纹。" +
         "到底有多独特，要拿去和一大堆人比才知道，这里不编一个隐私分数糊弄你。</p>" +
         renderGroups(base.groups);
+      /* screen readers get the summary, not all thirty-odd rows at once */
+      if (privStatus) privStatus.textContent = "检查完成，一共读到了 " + count +
+        " 类信息，全在本地算的。结果在「开始检查」按钮下方。";
       busy(privBtn, false);
     }).catch(function () {
       privOut.innerHTML = renderGroups(base.groups);
+      if (privStatus) privStatus.textContent = "检查完成，有几项没读到。结果在「开始检查」按钮下方。";
       busy(privBtn, false);
     });
   }
@@ -884,7 +888,7 @@
     busy(wGeo, true, "等你授权…");
     navigator.geolocation.getCurrentPosition(function (pos) {
       doWeather(pos.coords.latitude.toFixed(2), pos.coords.longitude.toFixed(2),
-                "你的位置（坐标已约到约 1 公里）", wGeo);
+                "你的位置（坐标约 1 公里量级）", wGeo);
     }, function () {
       fail(wOut, "没拿到位置：可能是你拒绝了，或者定位超时。选预设城市一样能查。");
       busy(wGeo, false);
@@ -1200,21 +1204,34 @@
     var first = new Date(utc(y, m, 1)).getUTCDay();
     var lead = (first + 6) % 7; // 周一开头
     var days = new Date(utc(y, m + 1, 0)).getUTCDate();
-    var terms = solarTerms(y), html = "";
-    ["一","二","三","四","五","六","日"].forEach(function (w) { html += "<div class=\"cal-wd\" aria-hidden=\"true\">" + w + "</div>"; });
-    for (var i = 0; i < lead; i++) html += "<div class=\"cal-cell empty\"></div>";
+    var terms = solarTerms(y), cells = [];
+    for (var i = 0; i < lead; i++) cells.push("<td class=\"cal-cell empty\"></td>");
     for (var d = 1; d <= days; d++) {
       var L = solarToLunar(y, m, d), f = festivalsOf(y, m, d, L), term = terms[m + "-" + d];
       var wd = new Date(utc(y, m, d)).getUTCDay();
       var sub = f[0] || term || (L ? (L.d === 1 ? (L.leap ? "闰" : "") + MNAME[L.m - 1] : DNAME[L.d - 1]) : "");
+      var isToday = y === TODAY.y && m === TODAY.m && d === TODAY.d;
       var cls = "cal-cell" + (wd === 0 || wd === 6 ? " weekend" : "") +
-        (y === TODAY.y && m === TODAY.m && d === TODAY.d ? " today" : "") + (L && L.d === 1 ? " lunar-first" : "");
+        (isToday ? " today" : "") + (L && L.d === 1 ? " lunar-first" : "");
       var label = y + "年" + m + "月" + d + "日 星期" + WD[wd] + (L ? " 农历" + lunarLabel(L) : "") +
-        (term ? " " + term : "") + (f.length ? " " + f.join(" ") : "");
-      html += "<div class=\"" + cls + "\" role=\"gridcell\" aria-label=\"" + esc(label) + "\" title=\"" + esc(label) + "\">" +
-        "<span class=\"cal-d\">" + d + "</span><span class=\"cal-sub" + (f[0] ? " fest" : term ? " term" : "") + "\">" + esc(sub) + "</span></div>";
+        (term ? " " + term : "") + (f.length ? " " + f.join(" ") : "") + (isToday ? "，今天" : "");
+      /* full date for screen readers, the two short lines for eyes */
+      cells.push("<td class=\"" + cls + "\"" + (isToday ? " aria-current=\"date\"" : "") +
+        " title=\"" + esc(label) + "\"><span class=\"sr-only\">" + esc(label) + "</span>" +
+        "<span aria-hidden=\"true\"><span class=\"cal-d\">" + d + "</span>" +
+        "<span class=\"cal-sub" + (f[0] ? " fest" : term ? " term" : "") + "\">" + esc(sub) + "</span></span></td>");
     }
-    grid.innerHTML = html;
+    while (cells.length % 7) cells.push("<td class=\"cal-cell empty\"></td>");
+    /* a real table, not divs pretending to be a grid: it is not
+       interactive, so grid/gridcell would promise arrow-key navigation
+       that does not exist */
+    var html = "<table class=\"cal-table\"><caption class=\"sr-only\">" + y + " 年 " + m +
+      " 月月历，周一开头</caption><thead><tr>" +
+      ["一","二","三","四","五","六","日"].map(function (w) {
+        return "<th class=\"cal-wd\" scope=\"col\"><span class=\"sr-only\">星期</span>" + w + "</th>";
+      }).join("") + "</tr></thead><tbody>";
+    for (var r = 0; r < cells.length; r += 7) html += "<tr>" + cells.slice(r, r + 7).join("") + "</tr>";
+    grid.innerHTML = html + "</tbody></table>";
   }
   function shift(n) {
     var t = view.y * 12 + (view.m - 1) + n;
@@ -1247,16 +1264,26 @@
         "<button class=\"cal-del\" type=\"button\" data-i=\"" + i + "\" aria-label=\"删除 " + esc(it.name) + "\">×</button></li>";
     }).join("") : "<li class=\"cd-empty\">还没有。加一个你自己的日子，只存在你这台设备上。</li>";
     Array.prototype.forEach.call(customEl.querySelectorAll(".cal-del"), function (b) {
-      b.addEventListener("click", function () { var a = loadCustom(); a.splice(+b.getAttribute("data-i"), 1); saveCustom(a); renderCustom(); });
+      b.addEventListener("click", function () {
+        var a = loadCustom(), gone = a.splice(+b.getAttribute("data-i"), 1)[0];
+        saveCustom(a); renderCustom();
+        calSay("删掉了" + (gone ? "「" + gone.name + "」" : "") + "。");
+        /* the button just removed itself: put focus somewhere sane */
+        var next = customEl.querySelector(".cal-del") || document.getElementById("cal-cname");
+        if (next) next.focus();
+      });
     });
   }
+  var calStatus = document.getElementById("cal-status");
+  function calSay(t) { if (calStatus) calStatus.textContent = t; }
   var addBtn = document.getElementById("cal-add");
   if (addBtn) addBtn.addEventListener("click", function () {
     var name = document.getElementById("cal-cname").value.trim().slice(0, 30);
     var date = document.getElementById("cal-cdate").value;
-    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-    var a = loadCustom(); if (a.length >= 20) return;
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { calSay("名字和日期都填上才能加。"); return; }
+    var a = loadCustom(); if (a.length >= 20) { calSay("最多 20 个，先删一个再加。"); return; }
     a.push({ name: name, date: date }); saveCustom(a); renderCustom();
+    calSay("加上了「" + name + "」，只存在你这台设备上。");
     document.getElementById("cal-cname").value = "";
   });
   renderToday(); render(); renderCountdown(); renderCustom();
@@ -1285,6 +1312,9 @@
   window.addEventListener("scroll", toggle, { passive: true }); toggle();
   btn.addEventListener("click", function () {
     window.scrollTo({ top: 0, behavior: reduce.matches ? "auto" : "smooth" });
+    /* the button hides itself at the top; do not drop keyboard focus */
+    var main = document.getElementById("main");
+    if (main) main.focus({ preventScroll: true });
   });
 })();
 
@@ -1312,10 +1342,42 @@
     return { lambda: lambda, quarter: lambda / 4,
       fspl: km > 0 ? 32.44 + 20 * Math.log10(mhz) + 20 * Math.log10(km) : null };
   }
-  var api = { subnet: subnet, dbm: dbm, rf: rf };
+  /* dB link budget, free space only.
+       EIRP = tx + gt            (cable loss NOT subtracted: the loss
+                                  field is both ends combined, so it
+                                  comes off once, below)
+       FSPL = 32.44 + 20log10(MHz) + 20log10(km)
+       Pr   = EIRP + gr - FSPL - losses
+       margin = Pr - sensitivity
+     32.44 is 20log10(4*pi*1e9/c) = 32.448, so MHz and km go in raw.
+     Gains may be negative (a bad little antenna is a real thing);
+     frequency and distance must be positive, losses cannot be. */
+  function linkBudget(o) {
+    o = o || {};
+    var v = [o.tx, o.gt, o.gr, o.mhz, o.km, o.loss, o.sens];
+    if (v.some(function (n) { return typeof n !== "number" || !isFinite(n); })) return null;
+    if (!(o.mhz > 0) || !(o.km > 0) || o.loss < 0) return null;
+    var fspl = rf(o.mhz, o.km).fspl, eirp = o.tx + o.gt;
+    var pr = eirp + o.gr - fspl - o.loss, margin = pr - o.sens;
+    return { eirp: eirp, fspl: fspl, pr: pr, margin: margin,
+      level: margin < 0 ? "no" : margin < 10 ? "thin" : margin < 20 ? "ok" : "roomy",
+      nearField: fspl < 0 };
+  }
+  var api = { subnet: subnet, dbm: dbm, rf: rf, linkBudget: linkBudget };
   if (typeof window !== "undefined") window.__toolTools = api;
   if (typeof document === "undefined") return;
   function $(id) { return document.getElementById(id); }
+  /* tool results are NOT aria-live: that would read the whole output
+     on every keystroke. Instead, when typing pauses, one short
+     summary goes to a single status region. */
+  var liveTimer = 0, liveReady = false;
+  function announce(text) {
+    if (!liveReady) return;
+    var el = $("tool-live"); if (!el) return;
+    window.clearTimeout(liveTimer);
+    liveTimer = window.setTimeout(function () { el.textContent = text; }, 800);
+  }
+  api.announce = announce;
   function num(v, digits) {
     if (!isFinite(v)) return "—";
     if (v !== 0 && (Math.abs(v) < 0.001 || Math.abs(v) >= 1e7)) return v.toExponential(3);
@@ -1330,27 +1392,62 @@
       "地址总数 <b>" + num(r.total, 0) + "</b> · 可用主机 <b>" + num(r.hosts, 0) + "</b>" +
       (r.private ? "<br>私有地址段（RFC 1918）" : "") :
       '<span class="tool-err">格式不对，写成 192.168.1.10/24 这样。</span>';
+    announce(r ? "子网：网络地址 " + r.network + "/" + r.bits + "，掩码 " + r.mask +
+      "，可用主机 " + r.hosts + "。" : "子网格式不对，写成 192.168.1.10/24 这样。");
   }
   function renderDbm() {
     var el = $("tool-dbm"), out = $("tool-dbm-out"); if (!el || !out) return;
     var v = parseFloat(el.value);
-    if (!isFinite(v)) { out.innerHTML = '<span class="tool-err">填一个数字，比如 20 或 -70。</span>'; return; }
+    if (!isFinite(v)) { out.innerHTML = '<span class="tool-err">填一个数字，比如 20 或 -70。</span>';
+      announce("功率换算：填一个数字，比如 20 或 -70。"); return; }
     var r = dbm(v);
     out.innerHTML = "<b>" + num(v, 2) + " dBm</b> = <b>" + num(r.mw) + " mW</b> = <b>" + num(r.w, 6) + " W</b><br>" +
       "记住：+3 dB 约翻倍，+10 dB 是 10 倍。";
+    announce(num(v, 2) + " dBm 等于 " + num(r.mw) + " 毫瓦。");
   }
   function renderRf() {
     var f = $("tool-freq"), d = $("tool-dist"), out = $("tool-rf-out"); if (!f || !out) return;
     var r = rf(parseFloat(f.value), d ? parseFloat(d.value) : 0);
-    if (!r) { out.innerHTML = '<span class="tool-err">频率要大于 0。</span>'; return; }
+    if (!r) { out.innerHTML = '<span class="tool-err">频率要大于 0。</span>';
+      announce("频率要大于 0。"); return; }
     var lam = r.lambda >= 1 ? num(r.lambda) + " m" : num(r.lambda * 100, 2) + " cm";
     var q = r.quarter >= 1 ? num(r.quarter) + " m" : num(r.quarter * 100, 2) + " cm";
     out.innerHTML = "波长 <b>" + lam + "</b> · 四分之一波长天线约 <b>" + q + "</b>" +
       (r.fspl != null ? "<br>自由空间损耗 <b>" + num(r.fspl, 2) + " dB</b>" : "<br>距离大于 0 才会算损耗。");
+    announce("波长 " + lam + (r.fspl != null ? "，自由空间损耗 " + num(r.fspl, 2) + " dB。" : "。"));
+  }
+  function renderLink() {
+    var out = $("tool-lb-out"); if (!out) return;
+    function val(id) { var e = $(id); return e && e.value.trim() !== "" ? parseFloat(e.value) : NaN; }
+    var o = { tx: val("tool-lb-tx"), gt: val("tool-lb-gt"), gr: val("tool-lb-gr"),
+      mhz: val("tool-lb-freq"), km: val("tool-lb-dist"), loss: val("tool-lb-loss"),
+      sens: val("tool-lb-sens") };
+    var r = linkBudget(o);
+    if (!r) {
+      out.innerHTML = '<span class="tool-err">七格都要填数字；频率和距离大于 0，损耗不能是负的。</span>';
+      announce("链路预算：七格都要填数字，频率和距离大于 0，损耗不能是负的。"); return;
+    }
+    var verdict = {
+      no: "通不了：还差 " + num(-r.margin, 1) + " dB。挪近、加天线增益、降速率（灵敏度会变好），或者认命拉线。",
+      thin: "纸面上能通，但余量很薄。自由空间是最好情况，隔面墙、淋场雨、旁边多几个路由器就可能掉。",
+      ok: "能通，有一定余量。开阔地大概率稳，遮挡和干扰多的时候还是要实测。",
+      roomy: "余量比较宽裕。剩下的问题一般不是功率，是遮挡、干扰和天线没对准。"
+    }[r.level];
+    out.innerHTML =
+      "EIRP（未扣线损）<b>" + num(r.eirp, 2) + " dBm</b> · 自由空间损耗 <b>" + num(r.fspl, 2) + " dB</b><br>" +
+      "接收功率 <b>" + num(r.pr, 2) + " dBm</b> · 灵敏度 <b>" + num(o.sens, 2) + " dBm</b> · " +
+      "链路余量 <b>" + (r.margin >= 0 ? "+" : "") + num(r.margin, 2) + " dB</b><br>" +
+      '<span class="tool-verdict">' + verdict + "</span>" +
+      (r.nearField ? '<br><span class="tool-err">距离近到损耗算出负数了——这是近场，自由空间公式在这里不成立，别拿这个数当真。</span>' : "");
+    announce("链路预算：接收功率 " + num(r.pr, 1) + " dBm，余量 " + num(r.margin, 1) + " dB。" + verdict);
   }
   [["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf]]
+    .concat(["tx", "gt", "gr", "freq", "dist", "loss", "sens"].map(function (k) {
+      return ["tool-lb-" + k, renderLink];
+    }))
     .forEach(function (pair) { var el = $(pair[0]); if (el) el.addEventListener("input", pair[1]); });
-  renderSubnet(); renderDbm(); renderRf();
+  renderSubnet(); renderDbm(); renderRf(); renderLink();
+  liveReady = true; /* the first paint must not announce itself */
 })();
 
 /* Iteration 2: world clock + timestamp + copy buttons. Pure local;
@@ -1485,12 +1582,17 @@
     tsOut.innerHTML = r ? "按<b>" + r.unit + "</b>认<br>" + bothTimes(r.ms) +
       "<br>秒 <b>" + r.ms / 1000 + "</b> · 毫秒 <b>" + r.ms + "</b>" :
       '<span class="tool-err">认不出这个时间戳。日志里那种纯数字才行，比如 1700000000。</span>';
+    if (window.__toolTools && window.__toolTools.announce)
+      window.__toolTools.announce(r ? "时间戳按" + r.unit + "认，本地 " + fmtDate(r.ms) + "。"
+        : "认不出这个时间戳。");
   });
   if (dt && dtOut) {
     var renderDt = function () {
       var ms = fromDatetime(dt.value);
       dtOut.innerHTML = ms == null ? "" : "秒 <b>" + Math.floor(ms / 1000) + "</b> · 毫秒 <b>" +
         ms + "</b><br>UTC <b>" + fmtDate(ms, true) + "</b>";
+      if (ms != null && window.__toolTools && window.__toolTools.announce)
+        window.__toolTools.announce("时间戳秒 " + Math.floor(ms / 1000) + "。");
     };
     dt.addEventListener("input", renderDt);
     dt.addEventListener("change", renderDt);
@@ -1561,9 +1663,18 @@
     out.appendChild(d);
     out.scrollTop = out.scrollHeight;
   }
+  function behind() {
+    return [document.querySelector(".skip"), document.querySelector(".topbar"), document.getElementById("main"),
+      document.querySelector("footer"), document.getElementById("season-switch"),
+      document.getElementById("to-top")].filter(Boolean);
+  }
+  function setInert(on) { /* aria-modal alone does not stop a screen
+       reader browsing the page behind; inert does, where supported */
+    behind().forEach(function (el) { if ("inert" in el) el.inert = on; });
+  }
   function close(restore) {
     if (!isOpen) return;
-    isOpen = false; wrap.hidden = true;
+    isOpen = false; wrap.hidden = true; setInert(false);
     if (restore !== false && lastFocus && lastFocus.focus) lastFocus.focus();
   }
   function run(raw) {
@@ -1612,7 +1723,7 @@
     if (!wrap && !init()) return;
     if (isOpen) return;
     lastFocus = document.activeElement;
-    isOpen = true; wrap.hidden = false; input.focus();
+    isOpen = true; wrap.hidden = false; setInert(true); input.focus();
   }
   var openBtn = document.getElementById("term-open");
   if (openBtn) openBtn.addEventListener("click", open);

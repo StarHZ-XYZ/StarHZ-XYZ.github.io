@@ -898,3 +898,76 @@ section[tabindex="-1"]:focus{outline:none}
 @media (min-width:700px){.term-wrap{align-items:center}}
 @media (max-width:359px){.term-line>span{display:none}.clock-list{font-size:.84rem}}
 @media print{.term-wrap,.term-open,#tool-clock-card,#tool-subnet-copy{display:none!important}.changelog{background:#fff}}
+
+/* iteration 3: accessibility pass, link budget, print.
+   Text colours already passed AA with room to spare (faint on panel
+   6.95:1, muted 9.57:1); what failed was form borders (1.4:1) and
+   the browser-default placeholder, so those get real colours here. */
+:root { --line-strong: #64769a; } /* 3.9:1 on panel, for control borders */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.project h3{margin:0 0 6px;font-size:1.05rem}
+/* one visible focus style for everything keyboard can reach */
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+main[tabindex="-1"]:focus{outline:none}
+.fun-form input,.fun-form select,.cal-addrow input{border-color:var(--line-strong)}
+.term-line input{border-bottom-color:var(--line-strong)}
+::placeholder{color:var(--faint);opacity:1}
+/* touch targets: 44px where the layout allows it */
+.skip{min-height:44px;display:inline-flex;align-items:center}
+.brand{min-height:44px}
+.topbar nav a{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:4px 4px}
+.topbar nav a.nav-star{padding:4px 10px}
+.season-switch button{min-width:44px;min-height:44px}
+.term-bar button{width:44px;height:44px}
+.term-open{min-height:44px}
+.to-top{width:44px;height:44px}
+.cal-bar .btn{min-height:44px;min-width:44px}
+.cal-addrow input{min-height:44px}
+.cal-del{width:44px;height:44px;flex:none;border-color:var(--line-strong)}
+.cd-list li{align-items:center}
+.btn-small{min-height:44px;padding:8px 16px}
+.changelog summary{min-height:44px;padding:10px 0;box-sizing:border-box}
+@media (max-width:359px){.season-switch button{min-width:44px;padding:6px 6px}}
+@media (max-height:480px) and (min-width:560px){.season-switch button{min-height:44px}}
+/* taller sticky bar on phones (brand row + nav row) must not cover anchors */
+@media (max-width:899px){html{scroll-padding-top:128px}section[id]{scroll-margin-top:128px}}
+@media (max-width:240px){html{scroll-padding-top:12px}section[id]{scroll-margin-top:12px}}
+/* calendar is a real table now: same look, honest semantics */
+.cal-grid{display:block}
+.cal-table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.cal-table th{font-weight:400}
+.cal-table td{vertical-align:top}
+.cal-table .cal-cell{display:table-cell;height:58px}
+@media (min-width:900px){.cal-table .cal-cell{height:68px}}
+@media (max-width:359px){.cal-table .cal-cell{height:48px}.cal-table{border-spacing:2px}}
+.cal-table .cal-d,.cal-table .cal-sub{display:block}
+/* link budget inputs */
+.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}
+.tool-verdict{color:var(--text)}
+/* reduced motion, all of it: hero/reveal/fold/like were covered piecemeal,
+   the like star's colour transition was not. JS side: starfield is one
+   static frame, seasons off, reveal never arms, terminal and back-to-top
+   jump instead of smooth-scrolling; details has no animation to stop. */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .reveal,.reveal.in{opacity:1!important;transform:none!important}
+  .card:hover,.oss-card:hover,.link-list a:hover,.btn:hover{transform:none}
+}
+/* print: flip the palette variables instead of chasing every class, so
+   tool results and calendar small print stay readable on white.
+   Interactive chrome goes; privacy results and tool inputs stay, because
+   a result without its inputs means nothing on paper. */
+@media print{
+  :root{--text:#111;--muted:#222;--faint:#444;--accent:#064a6e;--amber:#7a5200;
+    --line:#999;--line-strong:#666;--panel:#fff;--bg-soft:#fff;--accent-ink:#fff}
+  .kv div,.oss-facts div,.priv-summary,.changelog,.cd-list li,.cal-cell{background:#fff}
+  .tag{background:#064a6e;color:#fff}
+  #cybermap-box,#cybermap-status,.tool-now,.fun-status,#cal-status{display:none!important}
+  #tools .fun-form{display:block!important}
+  #tools .tool-row,#tools .tool-grid{display:grid!important}
+  #tools .fun-form input{background:#fff;color:#111;border:1px solid #666;min-height:0;padding:4px 6px}
+  .fun-error{background:#fff;color:#7f1d1d}
+  .fun-card,.cal-main,.cal-side{break-inside:avoid}
+  .cal-cell.today{box-shadow:inset 0 0 0 2px #064a6e}
+}

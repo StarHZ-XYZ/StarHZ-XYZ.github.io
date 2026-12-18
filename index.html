@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践与构想、关于我。纯静态，本站不放统计；卡巴斯基威胁图会自动连它自己的服务。">
+  <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践、本地隐私检查、新历旧历日历和通信工具箱。纯静态，本站不放统计；卡巴斯基威胁图会自动连它自己的服务。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#070a12">
   <link rel="canonical" href="https://starhz-xyz.github.io/">
@@ -16,7 +16,8 @@
   <meta name="twitter:card" content="summary">
   <title>Star Page（RJY）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <!-- 改了 style.css / main.js 就把两处 ?v= 一起升一号，防 CDN 和浏览器缓存旧版（真发生过） -->
+  <link rel="stylesheet" href="style.css?v=20261218.3">
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -40,7 +41,7 @@
     </nav>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero" id="top" aria-labelledby="hero-title">
       <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span><span aria-hidden="true">//</span> MAIN SITE · GITHUB PAGES</p>
       <h1 id="hero-title">Star Page</h1>
@@ -52,7 +53,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#star-one">Star One 开源项目</a>
-        <a class="btn" href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="btn" href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="sr-only">（站外链接）</span></a>
       </div>
       <dl class="telemetry" aria-label="站点信息">
         <div><dt>HOST</dt><dd>GitHub Pages</dd></div>
@@ -101,8 +102,8 @@
               <li>v1.0.0</li>
             </ul>
             <div class="oss-actions">
-              <a class="btn btn-primary" href="https://github.com/StarHZ-XYZ/Xyzinfo" rel="noopener noreferrer">仓库 ↗</a>
-              <a class="btn" href="https://github.com/StarHZ-XYZ/Xyzinfo/releases" rel="noopener noreferrer">Releases / APK ↗</a>
+              <a class="btn btn-primary" href="https://github.com/StarHZ-XYZ/Xyzinfo" rel="noopener noreferrer">仓库 <span aria-hidden="true">↗</span><span class="sr-only">（站外链接）</span></a>
+              <a class="btn" href="https://github.com/StarHZ-XYZ/Xyzinfo/releases" rel="noopener noreferrer">Releases / APK <span aria-hidden="true">↗</span><span class="sr-only">（站外链接）</span></a>
             </div>
           </div>
         </li>
@@ -152,21 +153,21 @@
       <ul class="project-list">
         <li class="project">
           <div>
-            <h4>5G 基站仿真</h4>
+            <h3>5G 基站仿真</h3>
             <p>小型 BBU 和 5G 网络仿真实训，搞清楚基站基带单元和接入网实际怎么搭、怎么配。</p>
           </div>
           <span class="tag">通信</span>
         </li>
         <li class="project">
           <div>
-            <h4>ROS 小车</h4>
+            <h3>ROS 小车</h3>
             <p>Linux 下调试 Huaner ROS 小车，传感器、驱动、控制逻辑，哪儿不通查哪儿。</p>
           </div>
           <span class="tag">Linux</span>
         </li>
         <li class="project">
           <div>
-            <h4>物联网</h4>
+            <h3>物联网</h3>
             <p>传感器采集和设备联网，把数据从硬件到页面整条链路跑通。</p>
           </div>
           <span class="tag">IoT</span>
@@ -188,7 +189,7 @@
           再自己动手验证。
         </p>
         <p>
-          这个站自己不放统计脚本，不加载外部字体和 CDN。联网只有三处，都写在明面上：「隐私检查」里的卡巴斯基威胁图滚到附近会自动连卡巴斯基，它能看到你的公网 IP，页面里还带它自己的统计组件；IP 和天气工具是你主动点才连对应的第三方（卡片上写明连谁）；滚到页脚点赞区时向我自己的 Cloudflare 计数接口读一次总数。
+          这个站自己不放统计脚本，不加载外部字体和 CDN。联网只有两类，都写在明面上：「隐私检查」里的卡巴斯基威胁图滚到附近会自动连卡巴斯基，它能看到你的公网 IP，页面里还带它自己的统计组件；IP 和天气工具是你主动点才连对应的第三方（卡片上写明连谁）。页脚点赞的计数接口还没部署，现在不连任何东西；部署后会把这句改成实话。
           你看到的星空和四季效果是本地 Canvas 画的，右下角可以切换季节；关掉 JavaScript 也能正常读。
         </p>
       </div>
@@ -207,7 +208,8 @@
           <div class="fun-actions">
             <button class="btn btn-primary" type="button" id="privacy-run">开始检查</button>
           </div>
-          <div class="fun-output" id="privacy-out" aria-live="polite"></div>
+          <p class="sr-only" id="privacy-status" role="status"></p>
+          <div class="fun-output" id="privacy-out"></div>
         </article>
 
         <article class="fun-card">
@@ -228,7 +230,7 @@
         <article class="fun-card">
           <h3>天气预报</h3>
           <p class="card-en">WEATHER · OPEN-METEO / WTTR.IN</p>
-          <p>选预设城市最稳，坐标写死在页面里，不靠 IP 接口；也可以输城市名、按 IP 估计，或亲手授权定位（坐标约到约 1 公里再发）。天气源依次试 Open-Meteo 和 wttr.in。</p>
+          <p>选预设城市最稳，坐标写死在页面里，不靠 IP 接口；也可以输城市名、按 IP 估计，或亲手授权定位（坐标只留两位小数、约 1 公里量级再发）。天气源依次试 Open-Meteo 和 wttr.in。</p>
           <div class="fun-form">
             <label class="fun-label" for="weather-city">预设城市</label>
             <select id="weather-city">
@@ -252,7 +254,7 @@
           <p class="card-en">KASPERSKY CYBERMAP</p>
           <p>卡巴斯基自家遥测画的实时威胁地球，好看，但别当成中立的全球攻击排名。默认显示：滚到附近就自动连 cybermap.kaspersky.com 加载，不用点——所以卡巴斯基能看到你的公网 IP，它的页面还带自己的统计组件。连不上会明说，不会一直黑着装死。手表那种超小屏太挤，只给链接。</p>
           <div class="fun-actions">
-            <a class="btn btn-primary" href="https://cybermap.kaspersky.com/" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a>
+            <a class="btn btn-primary" href="https://cybermap.kaspersky.com/" target="_blank" rel="noopener noreferrer">新窗口打开 <span aria-hidden="true">↗</span><span class="sr-only">（站外链接，在新窗口打开）</span></a>
           </div>
           <div class="fun-output" id="cybermap-box" hidden></div>
           <p class="fun-status" id="cybermap-status" role="status">滚到附近会自动加载威胁图。</p>
@@ -269,11 +271,11 @@
         <div class="cal-main">
           <div class="cal-bar">
             <button class="btn" type="button" id="cal-prev" aria-label="上个月">←</button>
-            <h3 id="cal-title"></h3>
+            <h3 id="cal-title" aria-live="polite" aria-atomic="true"></h3>
             <button class="btn" type="button" id="cal-now">今天</button>
             <button class="btn" type="button" id="cal-next" aria-label="下个月">→</button>
           </div>
-          <div class="cal-grid" id="cal-grid" role="grid" aria-label="月历，周一开头"></div>
+          <div class="cal-grid" id="cal-grid"></div>
         </div>
         <aside class="cal-side">
           <h3>倒数日</h3>
@@ -285,6 +287,7 @@
             <input id="cal-cdate" type="date" aria-label="倒数日日期">
             <button class="btn btn-primary" type="button" id="cal-add">加上</button>
           </div>
+          <p class="fun-status" id="cal-status" role="status"></p>
         </aside>
       </div>
       <noscript><p class="section-note">日历需要 JavaScript 在本地算。</p></noscript>
@@ -293,6 +296,7 @@
     <section class="section" id="tools" aria-labelledby="tools-title">
       <h2 id="tools-title"><span class="sec-no" aria-hidden="true">07</span> 通信工具箱</h2>
       <p class="section-note">学通信和折腾网络时真会用到的几个换算。全部在你的浏览器本地算，输入就出结果，不联网、不上传。</p>
+      <p class="sr-only" id="tool-live" role="status" aria-atomic="true"></p>
       <div class="fun-grid">
         <article class="fun-card">
           <h3>子网计算</h3>
@@ -301,7 +305,7 @@
             <label class="fun-label" for="tool-cidr">IP / 前缀长度</label>
             <input id="tool-cidr" type="text" autocomplete="off" spellcheck="false" value="192.168.1.10/24" placeholder="例如 10.0.0.5/26">
           </div>
-          <div class="fun-output tool-out" id="tool-subnet-out" aria-live="polite"></div>
+          <div class="fun-output tool-out" id="tool-subnet-out"></div>
           <div class="fun-actions">
             <button class="btn" type="button" id="tool-subnet-copy">复制结果</button>
           </div>
@@ -314,7 +318,7 @@
             <label class="fun-label" for="tool-dbm">功率（dBm）</label>
             <input id="tool-dbm" type="number" step="any" value="20">
           </div>
-          <div class="fun-output tool-out" id="tool-dbm-out" aria-live="polite"></div>
+          <div class="fun-output tool-out" id="tool-dbm-out"></div>
           <p class="fun-fine">手机 Wi-Fi 信号常见 -30 到 -90 dBm，家用路由发射功率常见 20 dBm 上下。</p>
         </article>
         <article class="fun-card fun-wide">
@@ -326,33 +330,56 @@
             <div><label class="fun-label" for="tool-dist">距离（km）</label>
             <input id="tool-dist" type="number" step="any" min="0" value="1"></div>
           </div>
-          <div class="fun-output tool-out" id="tool-rf-out" aria-live="polite"></div>
+          <div class="fun-output tool-out" id="tool-rf-out"></div>
           <p class="fun-fine">自由空间损耗是理想值：真实环境还有墙、树、雨和多径，只会比这个更差。</p>
+        </article>
+        <article class="fun-card fun-wide">
+          <h3>dB 链路预算</h3>
+          <p class="card-en">LINK BUDGET · FSPL</p>
+          <p>一条无线链路到底通不通，就是加加减减：发射功率加天线增益，减掉路上的损耗，还剩多少。默认是 2.4 GHz、300 米开阔地的粗算例子；接收灵敏度随速率档位变，以设备手册为准。</p>
+          <div class="fun-form tool-grid">
+            <div><label class="fun-label" for="tool-lb-tx">发射功率（dBm）</label>
+            <input id="tool-lb-tx" type="number" step="any" value="15"></div>
+            <div><label class="fun-label" for="tool-lb-gt">发射天线增益（dBi）</label>
+            <input id="tool-lb-gt" type="number" step="any" value="5"></div>
+            <div><label class="fun-label" for="tool-lb-gr">接收天线增益（dBi）</label>
+            <input id="tool-lb-gr" type="number" step="any" value="5"></div>
+            <div><label class="fun-label" for="tool-lb-freq">频率（MHz）</label>
+            <input id="tool-lb-freq" type="number" step="any" min="0" value="2400"></div>
+            <div><label class="fun-label" for="tool-lb-dist">距离（km）</label>
+            <input id="tool-lb-dist" type="number" step="any" min="0" value="0.3"></div>
+            <div><label class="fun-label" for="tool-lb-loss">线缆 / 其他损耗，两端合计（dB）</label>
+            <input id="tool-lb-loss" type="number" step="any" min="0" value="3"></div>
+            <div><label class="fun-label" for="tool-lb-sens">接收灵敏度（dBm）</label>
+            <input id="tool-lb-sens" type="number" step="any" value="-82"></div>
+          </div>
+          <div class="fun-output tool-out" id="tool-lb-out"></div>
+          <p class="fun-fine">理想自由空间：没算墙、树、雨、多径和干扰，真实链路只会更差，所以余量要留够，别卡着 0 用。EIRP 没扣线损——上面填的损耗是两端合计，在接收功率里统一扣。</p>
         </article>
         <article class="fun-card" id="tool-clock-card">
           <h3>世界时钟</h3>
           <p class="card-en">TIME ZONES · LOCAL</p>
           <p>日志时间对不上时，先看它记的是哪个时区。</p>
-          <ul class="clock-list" id="tool-clock"></ul>
+          <ul class="clock-list" id="tool-clock" aria-live="off"></ul>
           <p class="fun-fine">时差是相对你这台设备当前时区的，夏令时按浏览器自带的时区规则算。卡片不在屏幕上时不走秒。</p>
         </article>
         <article class="fun-card" id="tool-ts-card">
           <h3>时间戳换算</h3>
           <p class="card-en">UNIX TIMESTAMP</p>
           <p>设备日志里那串数字，粘进来就知道是几点。</p>
-          <p class="tool-now">当前（秒）<b id="tool-ts-now">—</b>
+          <p class="tool-now">当前（秒）<b id="tool-ts-now" aria-live="off">—</b>
             <button class="btn btn-small" type="button" id="tool-ts-copy">复制</button></p>
           <p class="fun-status" id="tool-ts-copy-status" role="status"></p>
           <div class="fun-form">
             <label class="fun-label" for="tool-ts">时间戳（秒 / 毫秒自动认）</label>
             <input id="tool-ts" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="例如 1700000000">
           </div>
-          <div class="fun-output tool-out" id="tool-ts-out" aria-live="polite"></div>
+          <div class="fun-output tool-out" id="tool-ts-out"></div>
           <div class="fun-form">
             <label class="fun-label" for="tool-dt">反过来：本地日期时间</label>
             <input id="tool-dt" type="datetime-local" step="1">
           </div>
-          <div class="fun-output tool-out" id="tool-dt-out" aria-live="polite"></div>
+          <div class="fun-output tool-out" id="tool-dt-out"></div>
         </article>
       </div>
       <noscript><p class="section-note">工具箱需要 JavaScript 在本地算。</p></noscript>
@@ -364,7 +391,7 @@
         <li>
           <a href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">
             <span>GitHub</span>
-            <span class="link-url">github.com/StarHZ-XYZ ↗</span>
+            <span class="link-url">github.com/StarHZ-XYZ <span aria-hidden="true">↗</span><span class="sr-only">（站外链接）</span></span>
           </a>
         </li>
       </ul>
@@ -373,6 +400,7 @@
         <summary>更新日志</summary>
         <p class="changelog-date">2026-12-18</p>
         <ul>
+          <li>收官打磨：工具箱加 dB 链路预算；日历改成读屏认得的真表格，按钮触控区和键盘焦点补齐，工具结果不再每个按键都念一遍；样式和脚本加版本号，更新后不再吃旧缓存。</li>
           <li>工具箱加世界时钟和时间戳换算，子网结果可以一键复制；加了终端彩蛋（按 <kbd>`</kbd> 键，或页脚的终端按钮）。</li>
           <li>加通信工具箱：子网计算、功率换算、频率波长与自由空间损耗。导航会标出正在看的板块。</li>
           <li>加本地隐私检查，和新历旧历日历（节气、节日、倒数日）。</li>
@@ -392,12 +420,13 @@
         <span class="like-count" id="like-count" aria-label="累计点赞数"></span>
       </button>
       <p class="like-status" id="like-status" role="status">计数接口还没部署，所以先不显示数字——不编假的。</p>
-      <p class="like-fine">点赞数存在我自己的 Cloudflare 接口里，不是第三方统计：滚到这里才会向它读一次总数，点了才记一票，服务端只存 IP 的加盐哈希，不存明文。一人一下是近似，换网络还能再点，图个乐。</p>
+      <p class="like-fine">现在计数接口还没部署，这个按钮不连任何东西。部署之后点赞数会存在我自己的 Cloudflare 接口里，不是第三方统计：滚到这里才向它读一次总数，点了才记一票，服务端只存 IP 的加盐哈希，不存明文。一人一下是近似，换网络还能再点，图个乐。</p>
     </section>
     <section class="contact" aria-labelledby="contact-title">
       <p class="contact-eyebrow"><span aria-hidden="true">//</span> CONTACT</p>
       <h2 id="contact-title">联系我</h2>
-      <!-- 联系方式留空：公开邮箱注册好后在这里加 mailto 链接 -->
+      <p class="contact-note">公开邮箱还没准备好，准备好会补在这里。现在找我先走 <a href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span><span class="sr-only">（站外链接）</span></a>。</p>
+      <!-- 联系方式留空：公开邮箱注册好后在这里加 mailto 链接，并改掉上面那句 -->
     </section>
     <p><span class="pixel-star small" aria-hidden="true"></span> Star Page（RJY）· Star One 开源专栏</p>
     <p class="foot-note">主站 · GitHub Pages 托管 · 本站无统计 · 威胁图自动连卡巴斯基，其他工具点了才联网</p>
@@ -428,6 +457,6 @@
   </div>
 
   <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
-  <script src="main.js" defer></script>
+  <script src="main.js?v=20261218.3" defer></script>
 </body>
 </html>
