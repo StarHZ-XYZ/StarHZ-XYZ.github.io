@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践与构想、关于我。纯静态，无统计。">
+  <meta name="color-scheme" content="dark">
+  <title>Star Page（RJY）</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <canvas id="seasons" aria-hidden="true"></canvas>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Star Page（RJY）首页">
+      <span class="pixel-star" aria-hidden="true"></span>
+      <span>STAR&nbsp;PAGE</span>
+    </a>
+    <nav aria-label="主导航">
+      <a class="nav-star" href="#star-one">Star&nbsp;One</a>
+      <a href="#directions">方向</a>
+      <a href="#projects">实践</a>
+      <a href="#about">关于我</a>
+      <a href="#privacy">隐私检查</a>
+      <a href="#links">链接</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span><span aria-hidden="true">//</span> MAIN SITE · GITHUB PAGES</p>
+      <h1 id="hero-title">Star Page</h1>
+      <p class="hero-sub">RJY · 主站 · 开源专栏 STAR ONE</p>
+      <p class="hero-line">
+        这是我的主站。开源项目放在 <a href="#star-one">Star One</a> 专栏里，
+        目前是 XyzInfo；往后是关注的方向、做过的实践和还没做完的想法，
+        关于我写在最后。纯静态，由 GitHub Pages 托管，
+        没有统计；平时不连外部——隐私检查的工具点了才连，页脚点赞滚到那儿才读一次我自己的计数接口。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#star-one">Star One 开源项目</a>
+        <a class="btn" href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">GitHub ↗</a>
+      </div>
+      <dl class="telemetry" aria-label="站点信息">
+        <div><dt>HOST</dt><dd>GitHub Pages</dd></div>
+        <div><dt>COLUMN</dt><dd>Star One</dd></div>
+        <div><dt>STACK</dt><dd>静态 / Canvas</dd></div>
+        <div><dt>TRACKING</dt><dd>无</dd></div>
+      </dl>
+    </section>
+
+    <section class="section star-one" id="star-one" aria-labelledby="star-one-title">
+      <p class="column-eyebrow"><span aria-hidden="true">//</span> OPEN SOURCE COLUMN</p>
+      <h2 id="star-one-title"><span class="sec-no" aria-hidden="true">01</span> Star One <span class="column-cn">开源项目专栏</span></h2>
+      <p class="section-note">我的开源项目都放在这里。代码公开，说明以仓库 README 为准。</p>
+
+      <ul class="oss-list">
+        <!-- Star One 新增开源项目：复制下面一整段 li.oss-card，改名称、介绍、标签和链接 -->
+        <li class="oss-card">
+          <div class="oss-head">
+            <div>
+              <p class="oss-kicker">ANDROID TOOL</p>
+              <h3>XyzInfo</h3>
+              <p class="oss-subtitle">星幻终 · 设备信息</p>
+            </div>
+            <span class="tag">开源</span>
+          </div>
+
+          <p class="oss-summary">
+            Kotlin 写的 Android 设备信息与硬件检测工具，不需要 root。
+            可以看芯片、内存、屏幕、电池、传感器、通信和定位信息，
+            还有性能测试、硬件测试、环境检测、AI 验机解读（大肥鱼）
+            和温度长期监控。
+          </p>
+
+          <dl class="oss-facts" aria-label="XyzInfo 基本信息">
+            <div><dt>版本</dt><dd>v1.0.0</dd></div>
+            <div><dt>支持</dt><dd>Android 7.0+<span>API 24</span></dd></div>
+            <div><dt>协议</dt><dd>MIT</dd></div>
+            <div><dt>隐私</dt><dd>默认不联网<span>无广告 / 统计 SDK</span></dd></div>
+          </dl>
+
+          <div class="oss-bottom">
+            <ul class="tag-list" aria-label="XyzInfo 标签">
+              <li>Kotlin</li>
+              <li>Android</li>
+              <li>MIT</li>
+              <li>v1.0.0</li>
+            </ul>
+            <div class="oss-actions">
+              <a class="btn btn-primary" href="https://github.com/StarHZ-XYZ/Xyzinfo" rel="noopener noreferrer">仓库 ↗</a>
+              <a class="btn" href="https://github.com/StarHZ-XYZ/Xyzinfo/releases" rel="noopener noreferrer">Releases / APK ↗</a>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <p class="section-note oss-foot">新项目开源之后，会继续加在这个专栏里。</p>
+    </section>
+
+    <section class="section" id="directions" aria-labelledby="directions-title">
+      <h2 id="directions-title"><span class="sec-no" aria-hidden="true">02</span> 方向</h2>
+      <ul class="grid cards">
+        <li class="card">
+          <h3>通信网络</h3>
+          <p class="card-en">MOBILE NETWORKS</p>
+          <p>移动通信是专业里相对拿手的一块。从基站到核心网，想把一条链路真正搞懂。</p>
+        </li>
+        <li class="card">
+          <h3>物联网</h3>
+          <p class="card-en">IoT / SENSORS</p>
+          <p>传感器、嵌入式小车、设备上网。做过 Linux 下的 ROS 小车和物联网实践。</p>
+        </li>
+        <li class="card">
+          <h3>Android 与 Linux</h3>
+          <p class="card-en">SYSTEM / KERNEL</p>
+          <p>Root、内核、系统底层。手机不只是用来刷的，也是一台可以拆开看的电脑。</p>
+        </li>
+        <li class="card">
+          <h3>开源与数据自主</h3>
+          <p class="card-en">OPEN SOURCE</p>
+          <p>代码透明、本地优先、端到端加密。工具应该听用户的，不是反过来。</p>
+        </li>
+        <li class="card">
+          <h3>本地 AI</h3>
+          <p class="card-en">LOCAL MODELS</p>
+          <p>在自己的机器上跑大模型。慢一点没关系，数据不出门更重要。</p>
+        </li>
+        <li class="card">
+          <h3>卫星通信与 6G</h3>
+          <p class="card-en">SATCOM / 6G</p>
+          <p>地面网络之外的那一层。现在主要是学习和关注，还谈不上研究。</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <h2 id="projects-title"><span class="sec-no" aria-hidden="true">03</span> 实践</h2>
+      <p class="section-note">真正上手做过的东西。开源的在 Star One，这里是实训和动手记录。</p>
+      <ul class="project-list">
+        <li class="project">
+          <div>
+            <h4>5G 基站仿真</h4>
+            <p>小型 BBU 和 5G 网络仿真实训，搞清楚基站基带单元和接入网实际怎么搭、怎么配。</p>
+          </div>
+          <span class="tag">通信</span>
+        </li>
+        <li class="project">
+          <div>
+            <h4>ROS 小车</h4>
+            <p>Linux 下调试 Huaner ROS 小车，传感器、驱动、控制逻辑，哪儿不通查哪儿。</p>
+          </div>
+          <span class="tag">Linux</span>
+        </li>
+        <li class="project">
+          <div>
+            <h4>物联网</h4>
+            <p>传感器采集和设备联网，把数据从硬件到页面整条链路跑通。</p>
+          </div>
+          <span class="tag">IoT</span>
+        </li>
+      </ul>
+      <p class="section-note">长期想法还有两个：星幻哈希，想做的极客风免费工具；宇连通信，关于卫星互联网和 6G 的构想。都还没做出来，做出来了会进 Star One。</p>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <h2 id="about-title"><span class="sec-no" aria-hidden="true">04</span> 关于我</h2>
+      <div class="prose">
+        <p>
+          我在重庆学通信工程，课内是移动通信、现代通信技术和传感器，
+          课外的时间大多花在手机与电脑硬件、Android 底层、Linux 和网络上。
+        </p>
+        <p>
+          我喜欢能看懂原理的东西：开源的代码、说得清的权限边界、
+          存在本地的数据。对闭源黑盒和厂商宣传，我习惯先打个问号，
+          再自己动手验证。
+        </p>
+        <p>
+          这个站不放统计脚本，不加载外部字体和 CDN。平时不连任何外部服务；例外只有两处，都写在明面上：你主动点「隐私检查」里的联网工具时连对应的第三方（卡片上写明连谁），滚到页脚点赞区时向我自己的 Cloudflare 计数接口读一次总数。
+          你看到的星空和四季效果是本地 Canvas 画的，右下角可以切换季节；关掉 JavaScript 也能正常读。
+        </p>
+      </div>
+    </section>
+
+
+    <section class="section" id="privacy" aria-labelledby="privacy-title">
+      <h2 id="privacy-title"><span class="sec-no" aria-hidden="true">05</span> 隐私检查</h2>
+      <p class="section-note">看看一个网站不用你同意、不用你登录，能从你的浏览器里读走什么。主检查全部在本地跑，零网络；下面要联网的工具点了才连，卡片上写明连谁，连不上会告诉你试过哪些源。</p>
+
+      <div class="fun-grid">
+        <article class="fun-card fun-wide">
+          <h3>浏览器暴露面检查</h3>
+          <p class="card-en">LOCAL ONLY · NO NETWORK</p>
+          <p>浏览器和系统、屏幕、Canvas / WebGL 指纹、字体、Cookie 和隐私开关、WebRTC 本地地址、权限状态、电池和存储。全部在你自己的浏览器里算，不发给任何人，断网也能跑。</p>
+          <div class="fun-actions">
+            <button class="btn btn-primary" type="button" id="privacy-run">开始检查</button>
+          </div>
+          <div class="fun-output" id="privacy-out" aria-live="polite"></div>
+        </article>
+
+        <article class="fun-card">
+          <h3>IP 检查</h3>
+          <p class="card-en">IP LOOKUP · MULTI SOURCE</p>
+          <p>看公网 IP、大致地区、运营商和 ASN。依次试 VORE-API、ipwho.is、IPQuery，查自己时还会试 Cloudflare 和 ipify，哪个通显示哪个；对方会看到你的公网 IP，这是查 IP 本身的意思。</p>
+          <div class="fun-form">
+            <label class="fun-label" for="ip-input">IP 地址（留空查自己）</label>
+            <input id="ip-input" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="例如 8.8.8.8">
+          </div>
+          <div class="fun-actions">
+            <button class="btn btn-primary" type="button" id="ip-lookup">查询 IP</button>
+          </div>
+          <div class="fun-output" id="ip-out" aria-live="polite"></div>
+          <p class="fun-fine">只有 IPQuery 给 VPN / 机房标记和风险分，而且是启发式的，仅供参考。免费接口没有真正的「纯净度」，我也不自己编。</p>
+        </article>
+
+        <article class="fun-card">
+          <h3>天气预报</h3>
+          <p class="card-en">WEATHER · OPEN-METEO / WTTR.IN</p>
+          <p>选预设城市最稳，坐标写死在页面里，不靠 IP 接口；也可以输城市名、按 IP 估计，或亲手授权定位（坐标约到约 1 公里再发）。天气源依次试 Open-Meteo 和 wttr.in。</p>
+          <div class="fun-form">
+            <label class="fun-label" for="weather-city">预设城市</label>
+            <select id="weather-city">
+              <option>重庆</option><option>成都</option><option>北京</option><option>上海</option>
+              <option>广州</option><option>深圳</option><option>西安</option><option>武汉</option>
+              <option>杭州</option><option>南京</option>
+            </select>
+            <label class="fun-label" for="weather-name">或输入城市名（填了以这个为准）</label>
+            <input id="weather-name" type="text" autocomplete="off" spellcheck="false" placeholder="例如 贵阳">
+          </div>
+          <div class="fun-actions">
+            <button class="btn btn-primary" type="button" id="weather-preset">查这个城市</button>
+            <button class="btn" type="button" id="weather-ip">按 IP</button>
+            <button class="btn" type="button" id="weather-geo">用我的位置</button>
+          </div>
+          <div class="fun-output" id="weather-out" aria-live="polite"></div>
+        </article>
+
+        <article class="fun-card fun-wide">
+          <h3>卡巴斯基全球威胁图</h3>
+          <p class="card-en">KASPERSKY CYBERMAP</p>
+          <p>卡巴斯基自家遥测画的实时威胁地球，好看，但别当成中立的全球攻击排名。它在国内经常连不上，所以默认只给入口；想嵌在页面里看可以试一下，不通会明说，不会一直黑着装死。它的页面还带自己的统计组件。</p>
+          <div class="fun-actions">
+            <a class="btn btn-primary" href="https://cybermap.kaspersky.com/" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a>
+            <button class="btn" type="button" id="cybermap-load">试着嵌在这里</button>
+          </div>
+          <div class="fun-output" id="cybermap-box" hidden></div>
+          <p class="fun-status" id="cybermap-status" role="status"></p>
+        </article>
+      </div>
+      <noscript><p class="section-note">隐私检查需要 JavaScript——关着 JS 本身就是一种很强的隐私保护，上面这些它一个也读不到。</p></noscript>
+    </section>
+
+    <section class="section" id="links" aria-labelledby="links-title">
+      <h2 id="links-title"><span class="sec-no" aria-hidden="true">06</span> 链接</h2>
+      <ul class="link-list">
+        <li>
+          <a href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">
+            <span>GitHub</span>
+            <span class="link-url">github.com/StarHZ-XYZ ↗</span>
+          </a>
+        </li>
+      </ul>
+      <p class="section-note">这里是我的主站，由 GitHub Pages 托管。代码和项目问题可以走 GitHub，其他事看下面的邮箱。</p>
+    </section>
+  </main>
+
+  <footer>
+    <section class="like" id="like-box" aria-labelledby="like-title">
+      <p class="contact-eyebrow"><span aria-hidden="true">//</span> LIKE</p>
+      <h2 id="like-title">觉得这站还行？</h2>
+      <button class="like-btn" id="like-btn" type="button" disabled aria-pressed="false">
+        <span class="like-star" aria-hidden="true">★</span>
+        <span id="like-label">点赞即将上线</span>
+        <span class="like-count" id="like-count" aria-label="累计点赞数"></span>
+      </button>
+      <p class="like-status" id="like-status" role="status">计数接口还没部署，所以先不显示数字——不编假的。</p>
+      <p class="like-fine">点赞数存在我自己的 Cloudflare 接口里，不是第三方统计：滚到这里才会向它读一次总数，点了才记一票，服务端只存 IP 的加盐哈希，不存明文。一人一下是近似，换网络还能再点，图个乐。</p>
+    </section>
+    <section class="contact" aria-labelledby="contact-title">
+      <p class="contact-eyebrow"><span aria-hidden="true">//</span> CONTACT</p>
+      <h2 id="contact-title">联系我</h2>
+      <!-- 联系方式留空：公开邮箱注册好后在这里加 mailto 链接 -->
+    </section>
+    <p><span class="pixel-star small" aria-hidden="true"></span> Star Page（RJY）· Star One 开源专栏</p>
+    <p class="foot-note">主站 · GitHub Pages 托管 · 无统计 · 工具点了才联网，点赞滚到才读数</p>
+  </footer>
+
+  <div class="season-switch" id="season-switch" role="group" aria-label="四季效果" hidden>
+    <button type="button" data-season="auto" aria-pressed="false" title="按当前日期">自动</button>
+    <button type="button" data-season="spring" aria-pressed="false">春</button>
+    <button type="button" data-season="summer" aria-pressed="false">夏</button>
+    <button type="button" data-season="autumn" aria-pressed="false">秋</button>
+    <button type="button" data-season="winter" aria-pressed="false">冬</button>
+  </div>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
