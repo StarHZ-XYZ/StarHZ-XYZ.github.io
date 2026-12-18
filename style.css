@@ -971,3 +971,167 @@ main[tabindex="-1"]:focus{outline:none}
   .fun-card,.cal-main,.cal-side{break-inside:avoid}
   .cal-cell.today{box-shadow:inset 0 0 0 2px #064a6e}
 }
+
+/* bugfix 2026-12-18: phone display.
+   Root cause of the cut-off nav: .topbar was a wrapping flex row with
+   space-between, and the nav as a flex item would not shrink below its
+   content width, so its overflow spilled past both edges and the left
+   part (Star One) could not be scrolled back. On phones the brand and
+   nav now get their own full-width rows; the nav is a plain left-aligned
+   horizontal scroller, first item fully visible, right edge faded as a
+   scroll hint (extra end padding lets the last item scroll clear). */
+@media (max-width:899px){
+  .topbar{flex-direction:column;flex-wrap:nowrap;align-items:stretch;
+    justify-content:flex-start;gap:2px;padding-bottom:6px}
+  .brand{align-self:flex-start}
+  .topbar nav{
+    display:flex;flex-wrap:nowrap;justify-content:flex-start;
+    width:100%;min-width:0;max-width:100%;gap:6px;
+    overflow-x:auto;overflow-y:hidden;
+    padding:2px 28px 4px 0;margin:0;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    scroll-padding-inline:8px;
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+    mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+  }
+  .topbar nav::-webkit-scrollbar{display:none}
+  .topbar nav a{flex:0 0 auto;white-space:nowrap;min-width:0;padding:4px 9px}
+  .topbar nav a.nav-star{padding:4px 11px}
+  html{scroll-padding-top:136px}section[id]{scroll-margin-top:136px}
+}
+/* watch keeps its simple wrapped two-link nav, no scroller, no fade */
+@media (max-width:240px){
+  .topbar nav{flex-wrap:wrap;overflow:visible;padding:0;
+    -webkit-mask-image:none;mask-image:none}
+  html{scroll-padding-top:12px}section[id]{scroll-margin-top:12px}
+}
+
+/* hero subtitle: STAR ONE never splits; tighter tracking on phones so
+   the whole line fits 360px instead of stranding ONE on line two */
+.hero-sub .nowrap{white-space:nowrap}
+@media (max-width:599px){
+  .hero-sub{letter-spacing:.12em;font-size:.84rem;line-height:1.9}
+}
+@media (max-width:359px){
+  .hero-sub{letter-spacing:.08em;font-size:.8rem}
+}
+
+/* floating controls: smaller, translucent, and the page ends with real
+   clearance. Back-to-top hides on phones (the sticky brand already goes
+   to the top) instead of sitting on the text. */
+@media (min-width:241px){footer{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}}
+.season-switch{background:rgba(9,13,24,.82);opacity:.92}
+.season-switch:focus-within,.season-switch:hover{opacity:1}
+@media (max-width:599px){
+  .to-top{display:none!important}
+  .season-switch{right:calc(10px + env(safe-area-inset-right,0px));
+    bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:3px}
+  .season-switch button{min-width:38px;min-height:42px;padding:4px 5px;font-size:.78rem}
+}
+
+/* calendar on phones: title gets its own row above the controls, and
+   festival names wrap instead of being ellipsised away */
+.cal-sub{white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;line-height:1.25}
+@media (max-width:599px){
+  .cal-bar{display:grid;grid-template-columns:auto 1fr auto;gap:8px;
+    grid-template-areas:"title title title" "prev now next";align-items:center}
+  .cal-bar h3{grid-area:title;text-align:center;white-space:nowrap;font-size:1.02em}
+  #cal-prev{grid-area:prev}
+  #cal-now{grid-area:now;justify-self:center}
+  #cal-next{grid-area:next}
+  .cal-table{border-spacing:2px}
+  .cal-table .cal-cell{height:60px;padding:4px 2px}
+  .cal-sub{font-size:10.5px;letter-spacing:0}
+  .cal-d{font-size:.95em}
+}
+@media (max-width:359px){
+  .cal-bar h3{font-size:.94em}
+  .cal-table .cal-cell{height:56px}
+  .cal-sub{font-size:10px}
+}
+/* threat map: container adds no cropping of its own; what the widget
+   clips internally is Kaspersky's layout, not ours */
+#cybermap-box{overflow:visible}
+.fun-frame{display:block;max-width:100%}
+
+/* audit fix 2026-12-18 (v .5): anchor offset, focus, tiny screens, print.
+   No new features; these override the tiers above where they conflict. */
+
+/* 1. Anchor offset was counted twice: scroll-padding on html PLUS
+   scroll-margin on sections add up, landing anchors ~136px too low on
+   phones. One system only -- scroll-padding. Bar heights: desktop
+   ~69px (12+44+12+border) + safe area, phone ~115px (brand row + nav
+   row) + safe area, watch bar is static so almost nothing. The values
+   leave a small gap under the bar instead of kissing it.
+   4. scroll-padding-bottom too, so keyboard/anchor scrolling does not
+   park the target under the fixed season switch / back-to-top. */
+html{scroll-padding-top:calc(80px + env(safe-area-inset-top,0px));
+  scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+section[id]{scroll-margin-top:0}
+@media (max-width:899px){
+  html{scroll-padding-top:calc(124px + env(safe-area-inset-top,0px))}
+}
+@media (max-width:240px){
+  html{scroll-padding-top:12px;scroll-padding-bottom:16px}
+}
+
+/* 2. clip-path clips outlines too, so the amber focus ring on clipped
+   buttons was simply invisible. An inset shadow follows the clipped
+   shape and stays visible. Same for links in the phone nav scroller,
+   whose overflow-y:hidden cut the offset outline off. */
+.btn:focus-visible,.like-btn:focus-visible,.contact-email:focus-visible{
+  outline:none;box-shadow:inset 0 0 0 3px var(--amber)}
+@media (max-width:899px){
+  .topbar nav a:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--amber)}
+}
+
+/* 3. Watch nav: nth-child(2..5) was fragile and still left 4 links
+   once 日历/工具箱 were added. Keep exactly the .nav-keep links
+   (Star One + 链接), however many sections exist later. */
+@media (max-width:240px){
+  .topbar nav a:not(.nav-keep){display:none}
+  .topbar nav a.nav-keep{display:inline-flex}
+}
+
+/* 4. 241-359 (foldable outer screen / small phone): the season switch
+   was ~85% of a 241px screen. Compact but still usable: ~170px wide,
+   36px tall. Hiding it entirely would lose a real control on phones
+   people actually browse on, so it shrinks instead. */
+@media (min-width:241px) and (max-width:359px){
+  .season-switch{padding:2px;gap:1px}
+  .season-switch button{min-width:30px;min-height:36px;padding:3px 4px;font-size:.74rem}
+  .season-switch button[data-season="auto"]{min-width:40px}
+  html{scroll-padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 5. Small-screen overflow: a nowrap clock line and a long countdown
+   name could push past the card. Let them wrap; countdown rows wrap
+   instead of dropping the date, so no information is hidden. */
+.cd-name{min-width:0;overflow-wrap:anywhere}
+@media (max-width:359px){
+  .clock-list li{gap:1px 8px}
+  .clock-time{white-space:normal;min-width:0;overflow-wrap:anywhere;font-size:.92em}
+  .clock-diff{white-space:normal;margin-left:0}
+  .cd-list li{flex-wrap:wrap;gap:4px 10px}
+  .cd-days{min-width:4.6em}
+}
+
+/* 6. Print: footer clearance back to paper size, the Star One negative
+   margin must not bleed off the page, and a long privacy-check result
+   may break across pages instead of leaving a blank sheet. */
+@media print{
+  footer{padding-bottom:12pt}
+  .star-one{margin-inline:0;padding-inline:0}
+  #privacy .fun-card{break-inside:auto}
+}
+
+/* Foldable segments, cheap extension of the block above: the privacy/
+   toolbox grid and the calendar gap also keep the hinge in the gutter.
+   Browsers without the experimental feature ignore this entirely. */
+@media (horizontal-viewport-segments: 2){
+  .fun-grid{grid-template-columns:repeat(2,minmax(0,1fr));
+    column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 28px)}
+  .fun-wide{grid-column:1 / -1}
+  .cal-layout{column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 28px)}
+}

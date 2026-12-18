@@ -17,7 +17,7 @@
   <title>Star Page（RJY）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
   <!-- 改了 style.css / main.js 就把两处 ?v= 一起升一号，防 CDN 和浏览器缓存旧版（真发生过） -->
-  <link rel="stylesheet" href="style.css?v=20261218.3">
+  <link rel="stylesheet" href="style.css?v=20261218.5">
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -30,14 +30,14 @@
       <span>STAR&nbsp;PAGE</span>
     </a>
     <nav aria-label="主导航">
-      <a class="nav-star" href="#star-one">Star&nbsp;One</a>
+      <a class="nav-star nav-keep" href="#star-one">Star&nbsp;One</a>
       <a href="#directions">方向</a>
       <a href="#projects">实践</a>
       <a href="#about">关于我</a>
       <a href="#privacy">隐私检查</a>
       <a href="#calendar">日历</a>
       <a href="#tools">工具箱</a>
-      <a href="#links">链接</a>
+      <a class="nav-keep" href="#links">链接</a>
     </nav>
   </header>
 
@@ -45,7 +45,7 @@
     <section class="hero" id="top" aria-labelledby="hero-title">
       <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span><span aria-hidden="true">//</span> MAIN SITE · GITHUB PAGES</p>
       <h1 id="hero-title">Star Page</h1>
-      <p class="hero-sub">RJY · 主站 · 开源专栏 STAR ONE</p>
+      <p class="hero-sub">RJY · 主站 · 开源专栏 <span class="nowrap">STAR ONE</span></p>
       <p class="hero-line">
         这是我的主站。开源项目放在 <a href="#star-one">Star One</a> 专栏里，
         目前是 XyzInfo；还有本地隐私检查、新历旧历日历和几个通信小工具。
@@ -417,7 +417,7 @@
       <button class="like-btn" id="like-btn" type="button" disabled aria-pressed="false">
         <span class="like-star" aria-hidden="true">★</span>
         <span id="like-label">点赞即将上线</span>
-        <span class="like-count" id="like-count" aria-label="累计点赞数"></span>
+        <span class="like-count" id="like-count"></span>
       </button>
       <p class="like-status" id="like-status" role="status">计数接口还没部署，所以先不显示数字——不编假的。</p>
       <p class="like-fine">现在计数接口还没部署，这个按钮不连任何东西。部署之后点赞数会存在我自己的 Cloudflare 接口里，不是第三方统计：滚到这里才向它读一次总数，点了才记一票，服务端只存 IP 的加盐哈希，不存明文。一人一下是近似，换网络还能再点，图个乐。</p>
@@ -457,6 +457,6 @@
   </div>
 
   <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
-  <script src="main.js?v=20261218.3" defer></script>
+  <script src="main.js?v=20261218.5" defer></script>
 </body>
 </html>

@@ -6,17 +6,19 @@
   var canvas = document.getElementById("sky");
   if (!canvas || !canvas.getContext) return;
   var ctx = canvas.getContext("2d");
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!ctx) return; /* canvas blocked: this module dies alone, not the site */
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var stars = [];
   var w = 0, h = 0, raf = 0, t = 0;
 
-  function resize() {
+  function resize(keepStars) {
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (keepStars && stars.length) return; /* URL bar: same sky, new height */
     // ~1 star per 9000 css px; watches get a sparse sky, TVs a fuller one
     var cap = w <= 240 ? 36 : (w >= 1600 ? 240 : 180);
     var floor = w <= 240 ? 18 : 60;
@@ -95,7 +97,11 @@
   var resizeTimer = 0;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(function () { resize(); start(); }, 150);
+    resizeTimer = window.setTimeout(function () {
+      /* only the mobile URL bar moved: do not reshuffle every star */
+      resize(window.innerWidth === w && Math.abs(window.innerHeight - h) <= 140);
+      start();
+    }, 150);
   });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) stop(); else start();
@@ -110,7 +116,7 @@
    IntersectionObserver, or reduced motion) always shows all content. */
 (function () {
   if (!("IntersectionObserver" in window)) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var targets = document.querySelectorAll(
     ".column-eyebrow, .section h2, .section-note, .card, .oss-card, " +
     ".group-title, .project, .prose, .link-list li, .contact");
@@ -124,7 +130,8 @@
       var el = e.target;
       window.setTimeout(function () { el.style.transitionDelay = ""; }, 900);
     });
-  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+  }, { threshold: 0 }); /* 0, not a fraction: a card many times taller
+       than a watch viewport may never show 12% of itself at once */
   targets.forEach(function (el, i) {
     el.classList.add("reveal");
     el.style.transitionDelay = ((i % 3) * 60) + "ms";
@@ -142,7 +149,8 @@
   var box = document.getElementById("season-switch");
   if (!canvas || !canvas.getContext) return;
   var ctx = canvas.getContext("2d");
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!ctx) return; /* no canvas, no seasons; everything else still runs */
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var KEY = "star-page-season";
   var VALID = ["auto", "spring", "summer", "autumn", "winter"];
   var CONF = {
@@ -219,7 +227,7 @@
     var nav = window.navigator || {};
     if ((nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) ||
         (nav.deviceMemory && nav.deviceMemory <= 4)) scale *= 0.7;
-    var n = Math.round(Math.min(c.cap * (w >= 1600 ? 1.3 : 1),
+    var n = Math.round(Math.min(c.cap * scale,
       Math.max(c.min * scale, Math.floor((w * h) / c.per) * scale)));
     for (var i = 0; i < n; i++) particles.push(make(true));
   }
@@ -287,7 +295,9 @@
   function stop() { if (raf) window.cancelAnimationFrame(raf); raf = 0; last = 0; }
   function start() {
     stop();
-    if (reduce.matches) { ctx.clearRect(0, 0, w, h); return; }
+    if (reduce.matches || w <= 240 || !particles.length) {
+      ctx.clearRect(0, 0, w, h); return;
+    }
     raf = window.requestAnimationFrame(loop);
   }
 
@@ -317,7 +327,9 @@
     box.addEventListener("click", function (e) {
       var b = e.target.closest ? e.target.closest("button[data-season]") : null;
       if (!b) return;
-      choice = b.getAttribute("data-season");
+      var picked = b.getAttribute("data-season");
+      if (VALID.indexOf(picked) < 0) return;
+      choice = picked;
       try { window.localStorage.setItem(KEY, choice); } catch (err) {}
       apply();
     });
@@ -325,7 +337,10 @@
   var resizeTimer = 0;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(function () { resize(); seed(); start(); }, 150);
+    resizeTimer = window.setTimeout(function () {
+      var keep = window.innerWidth === w && Math.abs(window.innerHeight - h) <= 140;
+      resize(); if (!keep) seed(); start();
+    }, 150);
   });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) stop(); else start();
@@ -343,7 +358,7 @@
    purpose: the mobile URL bar showing/hiding changes height alone
    and must never flash the page. Reduced motion = no animation. */
 (function () {
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var baseW = window.innerWidth;
   var timer = 0, lastRun = 0;
   function settle() {
@@ -395,30 +410,66 @@
     else if (btn.dataset.old) { btn.textContent = btn.dataset.old; btn.dataset.old = ""; }
     btn.disabled = !!on;
   }
-  /* fetch with a hard timeout; resolves parsed JSON (or text) */
+  function own(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  /* API numbers arrive as numbers, numeric strings, null or ""; only a
+     real finite number counts, everything else is null */
+  function finNum(v) {
+    if (v == null || v === "" || typeof v === "boolean") return null;
+    var n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+  function coords(lat, lon) {
+    var a = finNum(lat), b = finNum(lon);
+    return (a != null && b != null && a >= -90 && a <= 90 && b >= -180 && b <= 180)
+      ? { lat: a, lon: b } : null;
+  }
+  /* fetch with a hard timeout; resolves parsed JSON (or text).
+     The timer runs until the BODY is parsed, not just the headers --
+     a source that answers fast then dribbles forever used to hang the
+     whole chain. Promise.race enforces it even without AbortController
+     (the request itself may linger, but the page moves on). */
   function get(url, ms, text) {
+    ms = ms || 5000;
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var timer = ctl ? window.setTimeout(function () { ctl.abort(); }, ms || 5000) : 0;
     var opt = { referrerPolicy: "no-referrer" };
     if (ctl) opt.signal = ctl.signal;
-    return window.fetch(url, opt).then(function (r) {
-      if (timer) window.clearTimeout(timer);
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return text ? r.text() : r.json();
-    }, function (e) { if (timer) window.clearTimeout(timer); throw e; });
+    var timer = 0;
+    var timeout = new Promise(function (resolve, reject) {
+      timer = window.setTimeout(function () {
+        if (ctl) { try { ctl.abort(); } catch (e) {} }
+        var err = new Error("超时"); err.name = "AbortError"; reject(err);
+      }, ms);
+    });
+    var work;
+    try {
+      work = window.fetch(url, opt).then(function (r) {
+        if (!r.ok) { var e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+        return text ? r.text() : r.json();
+      });
+    } catch (e) { work = Promise.reject(e); } /* no fetch at all, old browser */
+    return Promise.race([work, timeout]).then(
+      function (v) { window.clearTimeout(timer); return v; },
+      function (e) { window.clearTimeout(timer); throw e; });
   }
   /* try sources in order; report progress; keep a list of failures */
   function trySources(sources, onTry) {
-    var tried = [];
+    var tried = [], failures = [];
     function step(n) {
       if (n >= sources.length) {
-        var e = new Error("all sources failed"); e.tried = tried; throw e;
+        var e = new Error("all sources failed");
+        e.tried = tried; e.failures = failures; throw e;
       }
       if (onTry) onTry(sources[n].name, n, sources.length);
-      return sources[n].run().then(function (res) {
+      /* a source may throw synchronously (missing fetch, bad URL):
+         that is a failed source, not a dead page */
+      var run;
+      try { run = sources[n].run(); } catch (err) { run = Promise.reject(err); }
+      return Promise.resolve(run).then(function (res) {
+        if (!res || typeof res !== "object") throw new Error("返回不对");
         res.tried = tried; return res;
       }).catch(function (err) {
         tried.push(sources[n].name + "（" + shortErr(err) + "）");
+        failures.push({ name: sources[n].name, status: err && err.status });
         return step(n + 1);
       });
     }
@@ -431,16 +482,31 @@
     if (/fetch|network|load/i.test(m)) return "连不上";
     return m.slice(0, 24);
   }
-  var ALL_DOWN = "你的网络到这些接口都不通——也可能是当前这个预览窗口挡了外部请求。" +
-    "等网站发布到 GitHub Pages 后，用浏览器正常打开再试；也可以换 Wi-Fi / 流量试试。";
+  var ALL_DOWN = "你的网络到这些接口都不通，或被浏览器、代理、防火墙挡了。" +
+    "换 Wi-Fi / 流量，或者过会儿再试。";
+  /* "all 4xx" and "nothing reachable" are different problems; saying
+     the network is down when every API answered 400 sends people off
+     debugging the wrong thing */
+  function downMsg(e) {
+    var f = (e && e.failures) || [];
+    if (f.length && f.every(function (x) { return x.status >= 400 && x.status < 500 && x.status !== 429; }))
+      return "接口都连上了，但都回了 4xx：多半是这个查询它们不接受或查不到，不是你的网络不通。检查一下输入，或者换个查法。";
+    if (f.some(function (x) { return x.status === 429; }))
+      return "有接口回了 429（免费额度限流），其他也没成。过一会儿再试，或者换个网络。";
+    if (f.some(function (x) { return x.status; }))
+      return "有些接口回了错误码，有些没连上。过会儿再试，或者换 Wi-Fi / 流量。";
+    return ALL_DOWN;
+  }
 
   /* ================= local privacy check: zero network ================= */
   function fnv(str) {
     var h1 = 0x811c9dc5, h2 = 0x01000193 ^ str.length, i, c;
     for (i = 0; i < str.length; i++) {
       c = str.charCodeAt(i);
-      h1 = ((h1 ^ c) * 0x01000193) >>> 0;
-      h2 = ((h2 + c) * 0x85ebca6b) >>> 0;
+      /* Math.imul, not *: plain multiplication overflows 2^53 and the
+         low bits -- the ones a hash lives on -- get rounded away */
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 + c, 0x85ebca6b) >>> 0;
     }
     function hex(h) { return ("0000000" + h.toString(16)).slice(-8); }
     return hex(h1) + hex(h2);
@@ -523,17 +589,28 @@
     if (!navigator.permissions || !navigator.permissions.query)
       return Promise.resolve(null);
     return Promise.all(names.map(function (n) {
-      return navigator.permissions.query({ name: n[0] }).then(function (s) {
+      /* query() can throw synchronously for a name the browser does
+         not know ("camera" in some engines) -- catch per name */
+      return Promise.resolve().then(function () {
+        return navigator.permissions.query({ name: n[0] });
+      }).then(function (s) {
         return n[1] + " " + ({ granted: "已允许", denied: "已拒绝", prompt: "未询问" }[s.state] || s.state);
       }).catch(function () { return n[1] + " 查不到"; });
     }));
   }
   function yesNo(v) { return v ? "是" : "否"; }
   function storageOk(kind) {
-    try { var s = window[kind]; s.setItem("__sp", "1"); s.removeItem("__sp"); return true; }
+    /* random probe key: a fixed one could clobber a real entry */
+    try { var s = window[kind], k = "__sp_" + Math.random().toString(36).slice(2) + Date.now();
+      s.setItem(k, "1"); s.removeItem(k); return true; }
     catch (e) { return false; }
   }
 
+  function tzOffset() { /* +8:00, +5:45, -3:30 -- not +5.75 */
+    var m = -new Date().getTimezoneOffset(), a = Math.abs(m);
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return (m < 0 ? "-" : "+") + Math.floor(a / 60) + ":" + p(a % 60);
+  }
   function collectLocal() {
     var nav = navigator, scr = window.screen || {};
     var tz = "";
@@ -551,8 +628,7 @@
         ["平台", (uad && uad.platform) || nav.platform || "没给",
          (uad ? (uad.mobile ? "还标了是移动设备。" : "还标了不是移动设备。") : "") + "系统平台，缩小设备范围用。"],
         ["语言", (nav.languages || [nav.language]).join("，"), "语言列表的顺序本身就是一种特征。"],
-        ["时区", tz + "（UTC" + (-new Date().getTimezoneOffset() / 60 >= 0 ? "+" : "") +
-          (-new Date().getTimezoneOffset() / 60) + "）", "不用定位，也能猜你大概在哪个时区。"],
+        ["时区", tz + "（UTC" + tzOffset() + "）", "不用定位，也能猜你大概在哪个时区。"],
         ["CPU 线程数", nav.hardwareConcurrency || "没给", "硬件档位，指纹拼图的一块。"],
         ["内存档位", nav.deviceMemory ? "约 " + nav.deviceMemory + " GB（粗档位）" : "浏览器没给",
          "Chrome 系会报个粗略内存档位，不是精确值。"],
@@ -580,7 +656,7 @@
       ]],
       ["Cookie 与隐私开关", [
         ["Cookie", nav.cookieEnabled ? "启用" : "禁用", "启用的话，网站能在你这儿存认人用的小纸条。"],
-        ["Do Not Track", nav.doNotTrack === "1" ? "开了" : "没开（" + (nav.doNotTrack || "未设置") + "）",
+        ["Do Not Track", (nav.doNotTrack === "1" || nav.doNotTrack === "yes" || nav.doNotTrack === true) ? "开了" : "没开（" + (nav.doNotTrack || "未设置") + "）",
          "只是个礼貌请求，大多数网站不理它。"],
         ["Global Privacy Control", nav.globalPrivacyControl ? "开了" : "没开 / 浏览器不支持",
          "比 DNT 新一点的「别卖我的数据」信号，有法律效力的地方有限。"],
@@ -615,13 +691,28 @@
   var privBtn = $("privacy-run"), privOut = $("privacy-out"), privStatus = $("privacy-status");
   function runLocal() {
     busy(privBtn, true, "检查中…");
-    var base = collectLocal();
-    var jobs = [webrtcCheck(), permissionStates(),
-      (navigator.getBattery ? navigator.getBattery().catch(function () { return null; })
-                            : Promise.resolve(null)),
-      (navigator.storage && navigator.storage.estimate
-        ? navigator.storage.estimate().catch(function () { return null; })
-        : Promise.resolve(null))];
+    var base, jobs;
+    /* every async probe fails soft on its own, and the button is
+       unlocked on every path -- one throwing API must not leave the
+       check dead with a stuck "检查中…" button */
+    function attempt(fn, fallback) {
+      try { return Promise.resolve(fn()).catch(function () { return fallback; }); }
+      catch (e) { return Promise.resolve(fallback); }
+    }
+    try {
+      base = collectLocal();
+      jobs = [attempt(webrtcCheck, { state: "blocked" }),
+        attempt(permissionStates, null),
+        attempt(function () { return navigator.getBattery ? navigator.getBattery() : null; }, null),
+        attempt(function () {
+          return navigator.storage && navigator.storage.estimate
+            ? navigator.storage.estimate() : null;
+        }, null)];
+    } catch (e) {
+      fail(privOut, "检查没跑起来：这个浏览器拦了本地读取，或者某个接口抛了错。其他工具不受影响。");
+      busy(privBtn, false);
+      return Promise.resolve();
+    }
     return Promise.all(jobs).then(function (r) {
       var rtc = r[0], perms = r[1], bat = r[2], est = r[3];
       var rtcText, rtcWhy;
@@ -635,7 +726,7 @@
         rtcWhy = "现代浏览器默认把内网 IP 换成随机 .local 名字，这是好事，真内网地址没露。";
       } else {
         rtcText = rtc.candidates.join("，");
-        rtcWhy = "内网地址直接露出来了，任何网站不用你同意就能读到。";
+        rtcWhy = "主机地址直接露出来了（内网地址，或本机的公网 IPv6），任何网站不用你同意就能读到。";
       }
       base.groups[4][1].push(
         ["WebRTC 本地地址", rtcText, rtcWhy + "（这次没连 STUN 服务器，所以没测公网 IP 泄露。）"],
@@ -657,54 +748,98 @@
       /* screen readers get the summary, not all thirty-odd rows at once */
       if (privStatus) privStatus.textContent = "检查完成，一共读到了 " + count +
         " 类信息，全在本地算的。结果在「开始检查」按钮下方。";
-      busy(privBtn, false);
     }).catch(function () {
       privOut.innerHTML = renderGroups(base.groups);
       if (privStatus) privStatus.textContent = "检查完成，有几项没读到。结果在「开始检查」按钮下方。";
-      busy(privBtn, false);
-    });
+    }).then(function () { busy(privBtn, false); });
   }
   if (privBtn && privOut) privBtn.addEventListener("click", runLocal);
 
   /* ================= IP: domestic-first, many sources ================= */
+  function validV4(v) {
+    return /^(\d{1,3}\.){3}\d{1,3}$/.test(v) && v.split(".").every(function (n) {
+      return Number(n) <= 255 && (n === "0" || n.charAt(0) !== "0"); /* no 010 octal games */
+    });
+  }
   function validIP(v) {
     v = String(v || "").trim();
-    if (/^(\d{1,3}\.){3}\d{1,3}$/.test(v))
-      return v.split(".").every(function (n) { return Number(n) <= 255; });
-    return /^[0-9a-fA-F:]+$/.test(v) && v.indexOf(":") >= 0 && v.length >= 2;
+    if (v.indexOf(":") < 0) return validV4(v);
+    /* real IPv6: at most one "::", 1-4 hex digits a group, 8 groups
+       total; an embedded IPv4 tail counts as two groups. Zone ids
+       (fe80::1%eth0) are local-only, no public API can use them. */
+    if (v.indexOf("%") >= 0 || v.indexOf(":::") >= 0) return false;
+    if (v.indexOf(".") >= 0) {
+      var cut = v.lastIndexOf(":");
+      if (!validV4(v.slice(cut + 1))) return false;
+      v = v.slice(0, cut + 1) + "0:0";
+    }
+    function groups(part) { return part === "" ? [] : part.split(":"); }
+    function hex(g) { return /^[0-9a-fA-F]{1,4}$/.test(g); }
+    var halves = v.split("::");
+    if (halves.length > 2) return false;
+    if (halves.length === 2) {
+      var all = groups(halves[0]).concat(groups(halves[1]));
+      return all.length <= 7 && all.every(hex);
+    }
+    var parts = v.split(":");
+    return parts.length === 8 && parts.every(hex);
+  }
+  /* LAN / loopback / link-local / CGNAT / multicast: public databases
+     have nothing on these, so say so instead of burning five requests
+     and blaming the network */
+  function privateIP(v) {
+    v = String(v || "").trim().toLowerCase();
+    if (validV4(v)) {
+      var o = v.split(".").map(Number);
+      return o[0] === 10 || o[0] === 127 || o[0] === 0 || o[0] >= 224 ||
+        (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168) ||
+        (o[0] === 169 && o[1] === 254) || (o[0] === 100 && o[1] >= 64 && o[1] <= 127);
+    }
+    if (v === "::" || v === "::1") return true;
+    var first = v.split(":")[0], n = parseInt(first || "0", 16);
+    return first !== "" && ((n >= 0xfc00 && n <= 0xfdff) ||      /* fc00::/7 */
+                            (n >= 0xfe80 && n <= 0xfebf) ||      /* fe80::/10 */
+                            (n >= 0xff00));                      /* multicast */
+  }
+  /* a source only counts as success with a real IP in it: VORE with an
+     empty ipinfo and ipwho {} used to render a page of blanks */
+  function checkIP(r) {
+    if (!r || typeof r.ip !== "string" || !validIP(r.ip.trim())) throw new Error("返回不对");
+    r.ip = r.ip.trim();
+    return r;
   }
   function ipSources(ip) {
     var q = ip ? encodeURIComponent(ip) : "";
     var list = [
-      { name: "VORE-API（api.vore.top）", run: function () {
+      { name: "VORE-API（api.vore.top）", hasCoords: true, run: function () {
           return get("https://api.vore.top/api/IPdata" + (q ? "?ip=" + q : "")).then(function (j) {
             if (!j || j.code !== 200 || !j.ipinfo) throw new Error("返回不对");
             var d = j.detail || {}, a = j.ipdata || {};
-            return { src: "VORE-API", ip: j.ipinfo.text,
+            return checkIP({ src: "VORE-API", ip: j.ipinfo.text,
               place: [d.country || a.info1, d.state || a.info2, d.city || a.info3].filter(Boolean).join(" · "),
               isp: d.isp || a.isp, asn: d.asn, tz: d.time_zone,
               lat: d.latitude, lon: d.longitude,
-              cn: j.ipinfo.cnip, risk: null };
+              cn: j.ipinfo.cnip, risk: null });
           });
         } },
-      { name: "ipwho.is", run: function () {
+      { name: "ipwho.is", hasCoords: true, run: function () {
           return get("https://ipwho.is/" + q + "?lang=zh-CN").then(function (j) {
             if (!j || j.success === false) throw new Error("返回不对");
             var c = j.connection || {};
-            return { src: "ipwho.is", ip: j.ip,
+            return checkIP({ src: "ipwho.is", ip: j.ip,
               place: [j.country, j.region, j.city].filter(Boolean).join(" · "),
               isp: c.isp || c.org, asn: c.asn ? "AS" + c.asn : "",
-              tz: j.timezone && j.timezone.id, lat: j.latitude, lon: j.longitude, risk: null };
+              tz: j.timezone && j.timezone.id, lat: j.latitude, lon: j.longitude, risk: null });
           });
         } },
-      { name: "IPQuery（api.ipquery.io）", run: function () {
+      { name: "IPQuery（api.ipquery.io）", hasCoords: true, run: function () {
           return get("https://api.ipquery.io/" + q + "?format=json").then(function (j) {
             if (!j || !j.ip) throw new Error("返回不对");
             var l = j.location || {}, i = j.isp || {};
-            return { src: "IPQuery", ip: j.ip,
+            return checkIP({ src: "IPQuery", ip: j.ip,
               place: [l.country, l.state, l.city].filter(Boolean).join(" · "),
               isp: i.isp || i.org, asn: i.asn, tz: l.timezone,
-              lat: l.latitude, lon: l.longitude, risk: j.risk || null };
+              lat: l.latitude, lon: l.longitude, risk: j.risk || null });
           });
         } }
     ];
@@ -716,17 +851,17 @@
               var n = line.indexOf("="); if (n > 0) m[line.slice(0, n)] = line.slice(n + 1);
             });
             if (!m.ip) throw new Error("返回不对");
-            return { src: "Cloudflare trace", ip: m.ip,
+            return checkIP({ src: "Cloudflare trace", ip: m.ip,
               place: m.loc ? "国家代码 " + m.loc : "", isp: "", asn: "", tz: "",
               extra: "接入点 " + (m.colo || "?") + "，TLS " + (m.tls || "?") +
                      (m.warp && m.warp !== "off" ? "，WARP " + m.warp : ""),
-              risk: null };
+              risk: null });
           });
         } },
       { name: "ipify", run: function () {
           return get("https://api.ipify.org?format=json").then(function (j) {
             if (!j || !j.ip) throw new Error("返回不对");
-            return { src: "ipify", ip: j.ip, place: "", isp: "", asn: "", tz: "", risk: null };
+            return checkIP({ src: "ipify", ip: j.ip, place: "", isp: "", asn: "", tz: "", risk: null });
           });
         } });
     return list;
@@ -758,16 +893,32 @@
     box.innerHTML = html;
   }
   var ipBtn = $("ip-lookup"), ipOut = $("ip-out"), ipInput = $("ip-input");
+  var ipSeq = 0, weatherSeq = 0;
   function doIP() {
     var ip = ipInput ? ipInput.value.trim() : "";
     if (ip && !validIP(ip)) { fail(ipOut, "这不像一个 IP 地址。留空是查自己，或者填比如 8.8.8.8。"); return; }
+    if (ip && privateIP(ip)) {
+      fail(ipOut, ip + " 是内网 / 本机 / 保留地址，公网 IP 数据库里没有它，所以这次没发任何请求。" +
+        "想看自己的公网 IP，留空再查。");
+      return;
+    }
+    /* request token + button AND input disabled: Enter during a lookup
+       used to start a second race whose loser could paint last */
+    var seq = ++ipSeq;
     busy(ipBtn, true);
+    if (ipInput) ipInput.disabled = true;
     return trySources(ipSources(ip), function (name, n, total) {
-      ipOut.innerHTML = '<p class="fun-status">正在试 ' + esc(name) + "（" + (n + 1) + "/" + total + "）…</p>";
-    }).then(function (r) { renderIP(ipOut, r); })
+      if (seq === ipSeq)
+        ipOut.innerHTML = '<p class="fun-status">正在试 ' + esc(name) + "（" + (n + 1) + "/" + total + "）…</p>";
+    }).then(function (r) { if (seq === ipSeq) renderIP(ipOut, r); })
       .catch(function (e) {
-        fail(ipOut, "没查成。试过：" + (e.tried || []).join("；") + "。" + ALL_DOWN);
-      }).then(function () { busy(ipBtn, false); });
+        if (seq === ipSeq)
+          fail(ipOut, "没查成。试过：" + (e.tried || []).join("；") + "。" + downMsg(e));
+      }).then(function () {
+        if (seq !== ipSeq) return; /* a newer lookup owns the controls */
+        busy(ipBtn, false);
+        if (ipInput) ipInput.disabled = false;
+      });
   }
   if (ipBtn && ipOut) {
     ipBtn.addEventListener("click", doIP);
@@ -779,7 +930,7 @@
     55:"大毛毛雨",56:"冻毛毛雨",57:"冻毛毛雨",61:"小雨",63:"中雨",65:"大雨",66:"冻雨",
     67:"冻雨",71:"小雪",73:"中雪",75:"大雪",77:"雪粒",80:"阵雨",81:"阵雨",82:"暴雨",
     85:"阵雪",86:"大阵雪",95:"雷雨",96:"雷雨伴冰雹",99:"雷雨伴大冰雹"};
-  function wmo(c) { return WMO[c] || ("天气代码 " + c); }
+  function wmo(c) { return own(WMO, c) ? WMO[c] : ("天气代码 " + c); }
   var CITIES = { "重庆": [29.56, 106.55], "成都": [30.57, 104.07], "北京": [39.90, 116.40],
     "上海": [31.23, 121.47], "广州": [23.13, 113.26], "深圳": [22.54, 114.06],
     "西安": [34.34, 108.94], "武汉": [30.59, 114.31], "杭州": [30.27, 120.15],
@@ -800,34 +951,44 @@
     wOut.innerHTML = html;
   }
   function weatherSources(lat, lon, name) {
-    var list = [];
-    if (lat != null) list.push({ name: "Open-Meteo", run: function () {
-      return get("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+    var list = [], c0 = coords(lat, lon);
+    if (c0) list.push({ name: "Open-Meteo", run: function () {
+      return get("https://api.open-meteo.com/v1/forecast?latitude=" + c0.lat + "&longitude=" + c0.lon +
         "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m" +
         "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
         "&timezone=auto&forecast_days=5", 6000).then(function (j) {
-        var c = j.current, d = j.daily || {};
-        if (!c) throw new Error("返回不对");
-        return { src: "Open-Meteo", temp: Math.round(c.temperature_2m), desc: wmo(c.weather_code),
-          rows: [["体感", c.apparent_temperature + "°C"], ["湿度", c.relative_humidity_2m + "%"],
-                 ["风速", c.wind_speed_10m + " km/h"], ["时区", j.timezone || ""]],
+        var c = j && j.current, d = (j && j.daily) || {};
+        /* temperature null used to render as a confident 0°C */
+        var temp = c && finNum(c.temperature_2m);
+        if (temp == null) throw new Error("返回不对");
+        function val(v, suffix) { var n = finNum(v); return n == null ? "没给" : n + suffix; }
+        function deg(v) { var n = finNum(v); return n == null ? "—" : Math.round(n) + "°"; }
+        return { src: "Open-Meteo", temp: Math.round(temp),
+          desc: finNum(c.weather_code) == null ? "天气情况没给" : wmo(c.weather_code),
+          rows: [["体感", val(c.apparent_temperature, "°C")], ["湿度", val(c.relative_humidity_2m, "%")],
+                 ["风速", val(c.wind_speed_10m, " km/h")], ["时区", j.timezone || "没给"]],
           days: (d.time || []).map(function (t, n) {
-            return [String(t).slice(5), wmo(d.weather_code[n]),
-              Math.round(d.temperature_2m_min[n]) + "° ~ " + Math.round(d.temperature_2m_max[n]) +
-              "° · 雨 " + (d.precipitation_probability_max[n] == null ? "—" : d.precipitation_probability_max[n] + "%")];
+            return [String(t).slice(5),
+              finNum((d.weather_code || [])[n]) == null ? "—" : wmo(d.weather_code[n]),
+              deg((d.temperature_2m_min || [])[n]) + " ~ " + deg((d.temperature_2m_max || [])[n]) +
+              " · 雨 " + (finNum((d.precipitation_probability_max || [])[n]) == null
+                ? "—" : d.precipitation_probability_max[n] + "%")];
           }) };
       });
     } });
     list.push({ name: "wttr.in", run: function () {
-      var place = lat != null ? lat + "," + lon : encodeURIComponent(name);
+      var place = c0 ? c0.lat + "," + c0.lon : encodeURIComponent(name);
       return get("https://wttr.in/" + place + "?format=j1", 8000).then(function (j) {
-        var c = j.current_condition && j.current_condition[0];
-        if (!c) throw new Error("返回不对");
-        return { src: "wttr.in", temp: c.temp_C,
+        var c = j && j.current_condition && j.current_condition[0];
+        var temp = c && finNum(c.temp_C);
+        if (temp == null) throw new Error("返回不对");
+        return { src: "wttr.in", temp: temp,
           desc: (c.weatherDesc && c.weatherDesc[0] && c.weatherDesc[0].value) || "",
-          rows: [["体感", c.FeelsLikeC + "°C"], ["湿度", c.humidity + "%"],
-                 ["风速", c.windspeedKmph + " km/h " + (c.winddir16Point || "")],
-                 ["观测时间", c.observation_time || ""]],
+          rows: [["体感", finNum(c.FeelsLikeC) == null ? "没给" : c.FeelsLikeC + "°C"],
+                 ["湿度", finNum(c.humidity) == null ? "没给" : c.humidity + "%"],
+                 ["风速", finNum(c.windspeedKmph) == null ? "没给"
+                    : c.windspeedKmph + " km/h " + (c.winddir16Point || "")],
+                 ["观测时间", c.observation_time || "没给"]],
           days: (j.weather || []).map(function (d) {
             var h = d.hourly && d.hourly[4];
             return [String(d.date).slice(5),
@@ -838,60 +999,99 @@
     } });
     return list;
   }
-  function doWeather(lat, lon, label, btn, name) {
+  /* all three weather buttons write the same output, so they lock as a
+     group (inputs too) and only the newest request may paint */
+  function weatherBusy(btn, on, label) {
+    [wPreset, wIp, wGeo].forEach(function (b) { if (b && b !== btn) b.disabled = !!on; });
+    [wCity, wName].forEach(function (b) { if (b) b.disabled = !!on; });
+    busy(btn, on, label);
+  }
+  function doWeather(lat, lon, label, btn, name, seq) {
+    if (seq == null) { seq = ++weatherSeq; weatherBusy(btn, true); }
     return trySources(weatherSources(lat, lon, name), function (n2, n, total) {
-      wOut.innerHTML = '<p class="fun-status">正在试 ' + esc(n2) + "（" + (n + 1) + "/" + total + "）…</p>";
-    }).then(function (w) { renderWeather(w, label); })
+      if (seq === weatherSeq)
+        wOut.innerHTML = '<p class="fun-status">正在试 ' + esc(n2) + "（" + (n + 1) + "/" + total + "）…</p>";
+    }).then(function (w) { if (seq === weatherSeq) renderWeather(w, label); })
       .catch(function (e) {
-        fail(wOut, "天气没查成。试过：" + (e.tried || []).join("；") + "。" + ALL_DOWN);
-      }).then(function () { busy(btn, false); });
+        if (seq === weatherSeq)
+          fail(wOut, "天气没查成。试过：" + (e.tried || []).join("；") + "。" + downMsg(e));
+      }).then(function () { if (seq === weatherSeq) weatherBusy(btn, false); });
   }
   var wCity = $("weather-city"), wPreset = $("weather-preset"),
       wName = $("weather-name"), wIp = $("weather-ip"), wGeo = $("weather-geo");
   if (wPreset && wOut) wPreset.addEventListener("click", function () {
     var typed = wName ? wName.value.trim() : "";
-    busy(wPreset, true);
-    if (typed && !CITIES[typed]) {
+    var seq = ++weatherSeq;
+    weatherBusy(wPreset, true);
+    if (typed && !own(CITIES, typed)) { /* "constructor" is a city name here, not a preset */
       /* geocode first (Open-Meteo), wttr.in by name is the fallback inside */
       get("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(typed) +
           "&count=1&language=zh&format=json", 5000)
         .then(function (j) {
-          var r = j.results && j.results[0];
-          if (!r) throw new Error("没这个城市");
-          return doWeather(r.latitude.toFixed(2), r.longitude.toFixed(2),
-                           [r.country, r.admin1, r.name].filter(Boolean).join(" · "), wPreset, typed);
+          var r = j && j.results && j.results[0], c = r && coords(r.latitude, r.longitude);
+          if (!c) throw new Error("没这个城市");
+          if (seq !== weatherSeq) return;
+          return doWeather(c.lat.toFixed(2), c.lon.toFixed(2),
+                           [r.country, r.admin1, r.name].filter(Boolean).join(" · ") || typed,
+                           wPreset, typed, seq);
         })
-        .catch(function () { return doWeather(null, null, typed, wPreset, typed); });
+        .catch(function () {
+          if (seq === weatherSeq) return doWeather(null, null, typed, wPreset, typed, seq);
+        });
       return;
     }
     var city = typed || (wCity && wCity.value) || "重庆";
-    var c = CITIES[city] || CITIES["重庆"];
-    doWeather(c[0], c[1], city + "（预设坐标，不用定位）", wPreset, city);
+    var c = own(CITIES, city) ? CITIES[city] : CITIES["重庆"];
+    doWeather(c[0], c[1], city + "（预设坐标，不用定位）", wPreset, city, seq);
   });
   if (wIp && wOut) wIp.addEventListener("click", function () {
-    busy(wIp, true);
-    trySources(ipSources(""), function (name) {
-      wOut.innerHTML = '<p class="fun-status">先看 IP 大概在哪（试 ' + esc(name) + "）…</p>";
+    var seq = ++weatherSeq;
+    weatherBusy(wIp, true);
+    /* only sources that carry coordinates, and a source only counts as
+       success once its coordinates are finite and in range -- before,
+       the first source answering without coords killed the whole path,
+       and lon:"" quietly became longitude 0.00 */
+    var sources = ipSources("").filter(function (x) { return x.hasCoords; })
+      .map(function (x) {
+        return { name: x.name, run: function () {
+          return x.run().then(function (r) {
+            var c = coords(r.lat, r.lon);
+            if (!c) throw new Error("没给可用坐标");
+            r.lat = c.lat; r.lon = c.lon; return r;
+          });
+        } };
+      });
+    trySources(sources, function (name) {
+      if (seq === weatherSeq)
+        wOut.innerHTML = '<p class="fun-status">先看 IP 大概在哪（试 ' + esc(name) + "）…</p>";
     }).then(function (r) {
-      if (r.lat == null || r.lon == null || r.lat === "")
-        throw new Error(r.src + " 只给了 IP，没给坐标");
-      return doWeather(Number(r.lat).toFixed(2), Number(r.lon).toFixed(2),
-                       (r.place || r.ip) + "（按 IP 估计）", wIp, r.place);
+      if (seq !== weatherSeq) return;
+      return doWeather(r.lat.toFixed(2), r.lon.toFixed(2),
+                       (r.place || r.ip) + "（按 IP 估计）", wIp, r.place, seq);
     }).catch(function (e) {
+      if (seq !== weatherSeq) return;
       fail(wOut, "IP 定位这条路没走通：" + ((e.tried || []).join("；") || shortErr(e)) +
         "。直接选上面的预设城市吧，那个不靠 IP 接口。");
-      busy(wIp, false);
+      weatherBusy(wIp, false);
     });
   });
   if (wGeo && wOut) wGeo.addEventListener("click", function () {
     if (!navigator.geolocation) { fail(wOut, "这个浏览器不支持定位。选预设城市吧。"); return; }
-    busy(wGeo, true, "等你授权…");
+    var seq = ++weatherSeq;
+    weatherBusy(wGeo, true, "等你授权…");
     navigator.geolocation.getCurrentPosition(function (pos) {
-      doWeather(pos.coords.latitude.toFixed(2), pos.coords.longitude.toFixed(2),
-                "你的位置（坐标约 1 公里量级）", wGeo);
+      if (seq !== weatherSeq) return;
+      var c = pos && pos.coords && coords(pos.coords.latitude, pos.coords.longitude);
+      if (!c) {
+        fail(wOut, "定位回来的坐标不像真的。选预设城市一样能查。");
+        weatherBusy(wGeo, false); return;
+      }
+      doWeather(c.lat.toFixed(2), c.lon.toFixed(2),
+                "你的位置（坐标约 1 公里量级）", wGeo, null, seq);
     }, function () {
+      if (seq !== weatherSeq) return;
       fail(wOut, "没拿到位置：可能是你拒绝了，或者定位超时。选预设城市一样能查。");
-      busy(wGeo, false);
+      weatherBusy(wGeo, false);
     }, { timeout: 10000, maximumAge: 300000 });
   });
 
@@ -938,7 +1138,11 @@
       }, { rootMargin: "600px 0px" });
       mapIO.observe(mapCard);
     } else {
-      loadCybermap();
+      /* no IntersectionObserver means we cannot know when it is near;
+         loading a third-party map on page open is exactly what the
+         copy promises not to do, so the link is all there is */
+      if (mapStatus) mapStatus.textContent =
+        "这个浏览器太旧，判断不了你滚到哪了，所以威胁图没自动加载——点上面的「新窗口打开」看。";
     }
     /* folded/watch start: load once the screen grows past watch size */
     window.addEventListener("resize", function () {
@@ -949,6 +1153,7 @@
   window.__privacyTools = { validIP: validIP, wmo: wmo, fnv: fnv, collectLocal: collectLocal,
     ipSources: ipSources, weatherSources: weatherSources, trySources: trySources,
     CITIES: CITIES, runLocal: runLocal, doIP: doIP, doWeather: doWeather,
+    get: get, coords: coords, privateIP: privateIP, downMsg: downMsg,
     loadCybermap: loadCybermap };
 })();
 
@@ -963,39 +1168,60 @@
   function initLike(api, els, fetchFn, storage, observe) {
     var btn = els.btn, label = els.label, countEl = els.count, status = els.status, box = els.box;
     if (!btn) return null;
-    var state = { count: null, liked: false, loaded: false };
+    var state = { count: null, liked: false, loaded: false, busy: false };
+    var countSeq = 0; /* bumped by a successful like, so a slow earlier
+                         /count can never overwrite the newer number */
     try { state.liked = storage && storage.getItem("star-page-liked") === "1"; } catch (e) {}
 
     function render() {
       label.textContent = state.liked ? "已点赞，谢了" : "点个赞";
-      countEl.textContent = state.count == null ? "" : String(state.count);
+      /* aria-label on a plain span is ignored; the words go inside */
+      countEl.innerHTML = state.count == null ? ""
+        : '<span class="sr-only">累计点赞数 </span>' + state.count;
       btn.classList.toggle("liked", state.liked);
       btn.setAttribute("aria-pressed", state.liked ? "true" : "false");
-      btn.disabled = state.liked;
+      btn.disabled = state.liked || state.busy;
     }
     function timed(url, opts) {
       opts = opts || {};
-      if (typeof AbortController !== "undefined") {
-        var ctl = new AbortController();
-        opts.signal = ctl.signal;
-        setTimeout(function () { ctl.abort(); }, 6000);
-      }
-      return fetchFn(url, opts).then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
+      var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      if (ctl) opts.signal = ctl.signal;
+      var timer = 0;
+      var timeout = new Promise(function (resolve, reject) {
+        timer = setTimeout(function () {
+          if (ctl) { try { ctl.abort(); } catch (e) {} }
+          reject(new Error("超时"));
+        }, 6000);
       });
+      var work;
+      try {
+        work = fetchFn(url, opts).then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        });
+      } catch (e) { work = Promise.reject(e); }
+      return Promise.race([work, timeout]).then(
+        function (v) { clearTimeout(timer); return v; },
+        function (e) { clearTimeout(timer); throw e; });
+    }
+    function validCount(d) {
+      return !!d && typeof d.count === "number" && isFinite(d.count) &&
+        d.count >= 0 && Math.floor(d.count) === d.count;
     }
     function load() {
       if (state.loaded) return Promise.resolve(state);
       state.loaded = true;
+      var seq = countSeq;
       status.textContent = "正在读累计点赞数…";
       return timed(api + "/count").then(function (d) {
-        if (typeof d.count !== "number") throw new Error("bad data");
+        if (!validCount(d)) throw new Error("bad data");
+        if (seq !== countSeq) return state; /* a like landed meanwhile: keep its number */
         state.count = d.count;
         status.textContent = state.liked ? "你已经点过了。" : "累计 " + d.count + " 个赞。";
         render();
         return state;
       }).catch(function () {
+        if (seq !== countSeq) return state;
         state.loaded = false;
         status.textContent = "计数接口连不上（workers.dev 在国内有时不稳）。数字先不显示，不编假的；过会儿刷新再试。";
         render();
@@ -1003,11 +1229,15 @@
       });
     }
     function like() {
-      if (state.liked) return Promise.resolve(state);
+      if (state.liked || state.busy) return Promise.resolve(state); /* one POST in flight */
+      state.busy = true;
       btn.disabled = true;
       return timed(api + "/like", { method: "POST" }).then(function (d) {
-        if (typeof d.count !== "number") throw new Error("bad data");
+        if (!validCount(d)) throw new Error("bad data");
+        state.busy = false;
+        countSeq++;
         state.count = d.count;
+        state.loaded = true;
         state.liked = true;
         try { storage && storage.setItem("star-page-liked", "1"); } catch (e) {}
         status.textContent = d.alreadyLiked
@@ -1017,7 +1247,8 @@
         render();
         return state;
       }).catch(function () {
-        btn.disabled = false;
+        state.busy = false;
+        btn.disabled = state.liked;
         status.textContent = "没点上：计数接口连不上。不是你的问题，过会儿再试。";
         return state;
       });
@@ -1139,6 +1370,8 @@
 
   var LUNAR_FEST = { "1-1":"春节","1-15":"元宵节","2-2":"龙抬头","3-3":"上巳节","5-5":"端午节","7-7":"七夕","7-15":"中元节","8-15":"中秋节","9-9":"重阳节","10-15":"下元节","12-8":"腊八节","12-23":"小年" };
   var FIXED_FEST = { "1-1":"元旦","2-14":"情人节","3-8":"妇女节","3-12":"植树节","3-15":"消费者日","4-1":"愚人节","4-22":"地球日","5-1":"劳动节","5-4":"青年节","5-20":"520","6-1":"儿童节","6-5":"环境日","7-1":"建党节","8-1":"建军节","9-3":"抗战胜利日","9-10":"教师节","10-1":"国庆节","10-31":"万圣夜","11-11":"双十一","12-13":"国家公祭日","12-24":"平安夜","12-25":"圣诞节","12-31":"跨年夜" };
+  /* calendar-cell short names only; full names stay in title, aria and countdowns */
+  var FEST_SHORT = { "国家公祭日":"公祭日", "抗战胜利日":"胜利日" };
   function nthWeekday(y, m, wd, n) { // wd 0=周日
     var first = new Date(utc(y, m, 1)).getUTCDay();
     return 1 + ((wd - first + 7) % 7) + (n - 1) * 7;
@@ -1209,7 +1442,7 @@
     for (var d = 1; d <= days; d++) {
       var L = solarToLunar(y, m, d), f = festivalsOf(y, m, d, L), term = terms[m + "-" + d];
       var wd = new Date(utc(y, m, d)).getUTCDay();
-      var sub = f[0] || term || (L ? (L.d === 1 ? (L.leap ? "闰" : "") + MNAME[L.m - 1] : DNAME[L.d - 1]) : "");
+      var sub = (f[0] ? (FEST_SHORT[f[0]] || f[0]) : "") || term || (L ? (L.d === 1 ? (L.leap ? "闰" : "") + MNAME[L.m - 1] : DNAME[L.d - 1]) : "");
       var isToday = y === TODAY.y && m === TODAY.m && d === TODAY.d;
       var cls = "cal-cell" + (wd === 0 || wd === 6 ? " weekend" : "") +
         (isToday ? " today" : "") + (L && L.d === 1 ? " lunar-first" : "");
@@ -1252,8 +1485,41 @@
   }
   /* 自定义倒数日：只存访客自己浏览器 */
   var store = null; try { store = window.localStorage; } catch (e) {}
-  function loadCustom() { try { return JSON.parse(store.getItem("star-page-countdowns") || "[]"); } catch (e) { return []; } }
-  function saveCustom(a) { try { store.setItem("star-page-countdowns", JSON.stringify(a)); } catch (e) {} }
+  /* localStorage is untrusted input: another script, a sync glitch or
+     a curious visitor can leave anything in there. Only a list of
+     {name, real date in range} survives, capped at 20 -- "null" used
+     to throw and kill the calendar, 5000 items used to render 5000. */
+  function realDate(v) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v == null ? "" : v));
+    if (!m) return false;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    if (y < 1900 || y > 2200) return false; /* also dodges Date.UTC 0099 -> 1999 */
+    var t = new Date(utc(y, mo, d));
+    return t.getUTCFullYear() === y && t.getUTCMonth() + 1 === mo && t.getUTCDate() === d;
+  }
+  function cleanCustom(v) {
+    if (!Array.isArray(v)) return [];
+    var out = [];
+    for (var i = 0; i < v.length && out.length < 20; i++) {
+      var it = v[i];
+      if (!it || typeof it !== "object" || typeof it.name !== "string") continue;
+      var name = it.name.trim().slice(0, 30);
+      if (name && realDate(it.date)) out.push({ name: name, date: it.date });
+    }
+    return out;
+  }
+  function loadCustom() {
+    if (!store) return [];
+    try { return cleanCustom(JSON.parse(store.getItem("star-page-countdowns") || "[]")); }
+    catch (e) { return []; }
+  }
+  function saveCustom(a) {
+    if (!store) return false;
+    try { store.setItem("star-page-countdowns", JSON.stringify(a)); return true; }
+    catch (e) { return false; } /* quota / private mode: caller must say so */
+  }
+  api.cleanCustom = cleanCustom; api.realDate = realDate;
+  api.loadCustom = loadCustom; api.saveCustom = saveCustom;
   function renderCustom() {
     var items = loadCustom(), base = utc(TODAY.y, TODAY.m, TODAY.d);
     customEl.innerHTML = items.length ? items.map(function (it, i) {
@@ -1266,8 +1532,9 @@
     Array.prototype.forEach.call(customEl.querySelectorAll(".cal-del"), function (b) {
       b.addEventListener("click", function () {
         var a = loadCustom(), gone = a.splice(+b.getAttribute("data-i"), 1)[0];
-        saveCustom(a); renderCustom();
-        calSay("删掉了" + (gone ? "「" + gone.name + "」" : "") + "。");
+        var ok = saveCustom(a); renderCustom();
+        calSay(ok ? "删掉了" + (gone ? "「" + gone.name + "」" : "") + "。"
+                  : "没删掉：浏览器不让写本地存储，或者存满了。");
         /* the button just removed itself: put focus somewhere sane */
         var next = customEl.querySelector(".cal-del") || document.getElementById("cal-cname");
         if (next) next.focus();
@@ -1280,9 +1547,15 @@
   if (addBtn) addBtn.addEventListener("click", function () {
     var name = document.getElementById("cal-cname").value.trim().slice(0, 30);
     var date = document.getElementById("cal-cdate").value;
-    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) { calSay("名字和日期都填上才能加。"); return; }
+    if (!name || !date) { calSay("名字和日期都填上才能加。"); return; }
+    if (!realDate(date)) { calSay("这个日期不像真的，或者年份出了 1900–2200。换一个。"); return; }
     var a = loadCustom(); if (a.length >= 20) { calSay("最多 20 个，先删一个再加。"); return; }
-    a.push({ name: name, date: date }); saveCustom(a); renderCustom();
+    a.push({ name: name, date: date });
+    if (!saveCustom(a)) { /* keep the typed name: it was NOT saved */
+      calSay("没存上：浏览器不让写本地存储（无痕模式常见），或者存满了。输入还留着，没丢。");
+      return;
+    }
+    renderCustom();
     calSay("加上了「" + name + "」，只存在你这台设备上。");
     document.getElementById("cal-cname").value = "";
   });
@@ -1294,20 +1567,43 @@
   if (typeof document === "undefined") return;
   var links = Array.prototype.slice.call(document.querySelectorAll('.topbar nav a[href^="#"]'));
   if ("IntersectionObserver" in window && links.length) {
-    var map = {};
-    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var map = {}, order = [], visible = {};
+    links.forEach(function (a) {
+      var id = a.getAttribute("href").slice(1);
+      map[id] = a; order.push(id);
+    });
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        links.forEach(function (a) { a.removeAttribute("aria-current"); });
-        if (map[e.target.id]) map[e.target.id].setAttribute("aria-current", "true");
+        if (e.isIntersecting) visible[e.target.id] = true;
+        else delete visible[e.target.id];
       });
+      /* empty set (hero, footer, a gap) = no current section; the old
+         code only ever set the highlight, so it stuck on the last one */
+      var act = null;
+      order.forEach(function (id) { if (visible[id]) act = map[id]; });
+      links.forEach(function (a) { a.removeAttribute("aria-current"); });
+      if (!act) return;
+      act.setAttribute("aria-current", "true");
+      /* phone nav scrolls sideways: bring the current item into view
+         inside the nav only, never scroll the page itself. Rect diff,
+         not raw offsetLeft: offsetLeft is relative to offsetParent,
+         which need not be the nav. */
+      var nav = act.parentNode;
+      if (nav && nav.scrollWidth > nav.clientWidth) {
+        var l = (act.getBoundingClientRect && nav.getBoundingClientRect)
+          ? act.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft
+          : act.offsetLeft - (nav.offsetLeft || 0);
+        var r = l + act.offsetWidth;
+        if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth) {
+          nav.scrollLeft = Math.max(0, l - 12);
+        }
+      }
     }, { rootMargin: "-30% 0px -60% 0px" });
     Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
   }
   var btn = document.getElementById("to-top");
   if (!btn) return;
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   function toggle() { btn.hidden = window.scrollY < 900; }
   window.addEventListener("scroll", toggle, { passive: true }); toggle();
   btn.addEventListener("click", function () {
@@ -1330,18 +1626,28 @@
     var net = (ip & mask) >>> 0, bcast = (net | (~mask >>> 0)) >>> 0;
     function fmt(n) { return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."); }
     var total = Math.pow(2, 32 - bits);
+    /* private means the WHOLE segment sits in RFC 1918: 10.0.0.1/7
+       also covers 11.x, 192.168.1.1/15 also covers 192.169.x */
+    function n4(a, b, c, d) { return ((a << 24) >>> 0) + (b << 16) + (c << 8) + d; }
+    var priv = [[n4(10,0,0,0), n4(10,255,255,255)],
+                [n4(172,16,0,0), n4(172,31,255,255)],
+                [n4(192,168,0,0), n4(192,168,255,255)]]
+      .some(function (r) { return net >= r[0] && bcast <= r[1]; });
     return { bits: bits, mask: fmt(mask), network: fmt(net), broadcast: fmt(bcast),
       first: bits >= 31 ? fmt(net) : fmt(net + 1), last: bits >= 31 ? fmt(bcast) : fmt(bcast - 1),
-      total: total, hosts: bits >= 31 ? total : total - 2,
-      private: o[0] === 10 || (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168) };
+      total: total, hosts: bits >= 31 ? total : total - 2, private: priv };
   }
   function dbm(v) { var mw = Math.pow(10, v / 10); return { mw: mw, w: mw / 1000 }; }
   function rf(mhz, km) {
-    if (!(mhz > 0)) return null;
+    if (!isFinite(mhz) || !(mhz > 0)) return null;
     var lambda = 299792458 / (mhz * 1e6);
+    if (!isFinite(lambda) || lambda === 0) return null; /* 1e-320 MHz and friends */
+    var fspl = (isFinite(km) && km > 0)
+      ? 32.44 + 20 * Math.log10(mhz) + 20 * Math.log10(km) : null;
     return { lambda: lambda, quarter: lambda / 4,
-      fspl: km > 0 ? 32.44 + 20 * Math.log10(mhz) + 20 * Math.log10(km) : null };
+      fspl: isFinite(fspl) ? fspl : null, nearField: fspl != null && fspl < 0 };
   }
+  var NEAR_FIELD = "距离近到损耗算出负数了——这是近场，自由空间公式在这里不成立，别拿这个数当真。";
   /* dB link budget, free space only.
        EIRP = tx + gt            (cable loss NOT subtracted: the loss
                                   field is both ends combined, so it
@@ -1357,10 +1663,16 @@
     var v = [o.tx, o.gt, o.gr, o.mhz, o.km, o.loss, o.sens];
     if (v.some(function (n) { return typeof n !== "number" || !isFinite(n); })) return null;
     if (!(o.mhz > 0) || !(o.km > 0) || o.loss < 0) return null;
-    var fspl = rf(o.mhz, o.km).fspl, eirp = o.tx + o.gt;
+    var r0 = rf(o.mhz, o.km);
+    if (!r0 || r0.fspl == null) return null;
+    var fspl = r0.fspl, eirp = o.tx + o.gt;
     var pr = eirp + o.gr - fspl - o.loss, margin = pr - o.sens;
+    if (![eirp, fspl, pr, margin].every(isFinite)) return null; /* 1e308 dBm is not a radio */
+    /* level from the margin as DISPLAYED (2dp), so 9.999 does not read
+       "+10 dB, 余量很薄" and -0.001 does not read "0 dB, 通不了" */
+    var shown = Math.round(margin * 100) / 100;
     return { eirp: eirp, fspl: fspl, pr: pr, margin: margin,
-      level: margin < 0 ? "no" : margin < 10 ? "thin" : margin < 20 ? "ok" : "roomy",
+      level: shown < 0 ? "no" : shown < 10 ? "thin" : shown < 20 ? "ok" : "roomy",
       nearField: fspl < 0 };
   }
   var api = { subnet: subnet, dbm: dbm, rf: rf, linkBudget: linkBudget };
@@ -1381,15 +1693,20 @@
   function num(v, digits) {
     if (!isFinite(v)) return "—";
     if (v !== 0 && (Math.abs(v) < 0.001 || Math.abs(v) >= 1e7)) return v.toExponential(3);
-    return Number(v.toFixed(digits == null ? 3 : digits)).toLocaleString("zh-CN");
+    var n = Number(v.toFixed(digits == null ? 3 : digits));
+    return (n === 0 ? 0 : n).toLocaleString("zh-CN"); /* never "-0" */
   }
+  /* address counts are exact integers: 4,294,967,296, not 4.295e+9
+     (which also made total and hosts look identical) */
+  function intNum(v) { return isFinite(v) ? Math.round(v).toLocaleString("zh-CN") : "—"; }
+  api.num = num; api.intNum = intNum;
   function renderSubnet() {
     var el = $("tool-cidr"), out = $("tool-subnet-out"); if (!el || !out) return;
     var r = subnet(el.value);
     out.innerHTML = r ?
       "网络地址 <b>" + r.network + "/" + r.bits + "</b><br>子网掩码 <b>" + r.mask + "</b><br>" +
       "广播地址 <b>" + r.broadcast + "</b><br>可用范围 <b>" + r.first + " – " + r.last + "</b><br>" +
-      "地址总数 <b>" + num(r.total, 0) + "</b> · 可用主机 <b>" + num(r.hosts, 0) + "</b>" +
+      "地址总数 <b>" + intNum(r.total) + "</b> · 可用主机 <b>" + intNum(r.hosts) + "</b>" +
       (r.private ? "<br>私有地址段（RFC 1918）" : "") :
       '<span class="tool-err">格式不对，写成 192.168.1.10/24 这样。</span>';
     announce(r ? "子网：网络地址 " + r.network + "/" + r.bits + "，掩码 " + r.mask +
@@ -1401,6 +1718,10 @@
     if (!isFinite(v)) { out.innerHTML = '<span class="tool-err">填一个数字，比如 20 或 -70。</span>';
       announce("功率换算：填一个数字，比如 20 或 -70。"); return; }
     var r = dbm(v);
+    if (!isFinite(r.mw) || r.mw === 0) {
+      out.innerHTML = '<span class="tool-err">这个数大得（或小得）不像真实功率了：换算出来超出数字能表示的范围。手机信号 -30 到 -90 dBm，发射机一般也在几十 dBm 里。</span>';
+      announce("功率换算：这个数不像真实功率，超出能表示的范围。"); return;
+    }
     out.innerHTML = "<b>" + num(v, 2) + " dBm</b> = <b>" + num(r.mw) + " mW</b> = <b>" + num(r.w, 6) + " W</b><br>" +
       "记住：+3 dB 约翻倍，+10 dB 是 10 倍。";
     announce(num(v, 2) + " dBm 等于 " + num(r.mw) + " 毫瓦。");
@@ -1408,12 +1729,13 @@
   function renderRf() {
     var f = $("tool-freq"), d = $("tool-dist"), out = $("tool-rf-out"); if (!f || !out) return;
     var r = rf(parseFloat(f.value), d ? parseFloat(d.value) : 0);
-    if (!r) { out.innerHTML = '<span class="tool-err">频率要大于 0。</span>';
-      announce("频率要大于 0。"); return; }
+    if (!r) { out.innerHTML = '<span class="tool-err">频率要填一个大于 0 的正常数字（MHz），比如 2400。极端到波长算不出来的数这里不硬算。</span>';
+      announce("频率要填一个大于 0 的正常数字。"); return; }
     var lam = r.lambda >= 1 ? num(r.lambda) + " m" : num(r.lambda * 100, 2) + " cm";
     var q = r.quarter >= 1 ? num(r.quarter) + " m" : num(r.quarter * 100, 2) + " cm";
     out.innerHTML = "波长 <b>" + lam + "</b> · 四分之一波长天线约 <b>" + q + "</b>" +
-      (r.fspl != null ? "<br>自由空间损耗 <b>" + num(r.fspl, 2) + " dB</b>" : "<br>距离大于 0 才会算损耗。");
+      (r.fspl != null ? "<br>自由空间损耗 <b>" + num(r.fspl, 2) + " dB</b>" : "<br>距离填大于 0 的正常数字才会算损耗。") +
+      (r.nearField ? '<br><span class="tool-err">' + NEAR_FIELD + "</span>" : "");
     announce("波长 " + lam + (r.fspl != null ? "，自由空间损耗 " + num(r.fspl, 2) + " dB。" : "。"));
   }
   function renderLink() {
@@ -1424,11 +1746,11 @@
       sens: val("tool-lb-sens") };
     var r = linkBudget(o);
     if (!r) {
-      out.innerHTML = '<span class="tool-err">七格都要填数字；频率和距离大于 0，损耗不能是负的。</span>';
-      announce("链路预算：七格都要填数字，频率和距离大于 0，损耗不能是负的。"); return;
+      out.innerHTML = '<span class="tool-err">七格都要填正常数字；频率和距离大于 0，损耗不能是负的，数也别大到不像真实设备。</span>';
+      announce("链路预算：七格都要填正常数字，频率和距离大于 0，损耗不能是负的。"); return;
     }
     var verdict = {
-      no: "通不了：还差 " + num(-r.margin, 1) + " dB。挪近、加天线增益、降速率（灵敏度会变好），或者认命拉线。",
+      no: "通不了：还差 " + num(-r.margin, 2) + " dB。挪近、加天线增益、降速率（灵敏度会变好），或者认命拉线。",
       thin: "纸面上能通，但余量很薄。自由空间是最好情况，隔面墙、淋场雨、旁边多几个路由器就可能掉。",
       ok: "能通，有一定余量。开阔地大概率稳，遮挡和干扰多的时候还是要实测。",
       roomy: "余量比较宽裕。剩下的问题一般不是功率，是遮挡、干扰和天线没对准。"
@@ -1438,8 +1760,8 @@
       "接收功率 <b>" + num(r.pr, 2) + " dBm</b> · 灵敏度 <b>" + num(o.sens, 2) + " dBm</b> · " +
       "链路余量 <b>" + (r.margin >= 0 ? "+" : "") + num(r.margin, 2) + " dB</b><br>" +
       '<span class="tool-verdict">' + verdict + "</span>" +
-      (r.nearField ? '<br><span class="tool-err">距离近到损耗算出负数了——这是近场，自由空间公式在这里不成立，别拿这个数当真。</span>' : "");
-    announce("链路预算：接收功率 " + num(r.pr, 1) + " dBm，余量 " + num(r.margin, 1) + " dB。" + verdict);
+      (r.nearField ? '<br><span class="tool-err">' + NEAR_FIELD + "</span>" : "");
+    announce("链路预算：接收功率 " + num(r.pr, 2) + " dBm，余量 " + num(r.margin, 2) + " dB。" + verdict);
   }
   [["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf]]
     .concat(["tx", "gt", "gr", "freq", "dist", "loss", "sens"].map(function (k) {
@@ -1498,7 +1820,11 @@
     if (!/^-?\d+(\.\d+)?$/.test(v)) return null;
     var n = Number(v), sec = v.indexOf(".") >= 0 || Math.abs(n) < 1e10;
     var ms = Math.round(sec ? n * 1000 : n);
-    return isFinite(ms) && !isNaN(new Date(ms)) ? { ms: ms, unit: sec ? "秒" : "毫秒" } : null;
+    if (!isFinite(ms) || isNaN(new Date(ms))) return null;
+    /* the 1e10 rule is a guess: a year outside 1900-2200 usually means
+       the unit guess was wrong (or the log is from very far away) */
+    var y = new Date(ms).getUTCFullYear();
+    return { ms: ms, unit: sec ? "秒" : "毫秒", suspect: y < 1900 || y > 2200 };
   }
   function fromDatetime(v) { /* datetime-local value, read as local time */
     if (!v) return null;
@@ -1550,15 +1876,20 @@
   }
   var vis = { clock: false, ts: false }, timer = 0;
   function tick() {
-    var now = Date.now();
-    if (vis.clock) renderClock(now);
-    if (vis.ts && nowEl) nowEl.textContent = String(Math.floor(now / 1000));
+    try {
+      var now = Date.now();
+      if (vis.clock) renderClock(now);
+      if (vis.ts && nowEl) nowEl.textContent = String(Math.floor(now / 1000));
+    } catch (e) { vis.clock = vis.ts = false; } /* Intl/timezone trouble: stop, do not spin */
   }
-  function loop() { tick(); timer = window.setTimeout(loop, 1020 - Date.now() % 1000); }
+  function running() { return (vis.clock || vis.ts) && !document.hidden; }
+  function loop() {
+    tick();
+    timer = running() ? window.setTimeout(loop, 1020 - Date.now() % 1000) : 0;
+  }
   function sync() {
-    var run = (vis.clock || vis.ts) && !document.hidden;
-    if (run && !timer) loop();
-    else if (!run && timer) { window.clearTimeout(timer); timer = 0; }
+    if (running() && !timer) loop();
+    else if (!running() && timer) { window.clearTimeout(timer); timer = 0; }
   }
   if (typeof IntersectionObserver !== "undefined" && (clockCard || tsCard)) {
     var io = new IntersectionObserver(function (entries) {
@@ -1569,7 +1900,10 @@
     });
     if (clockCard) io.observe(clockCard);
     if (tsCard) io.observe(tsCard);
-  } else { vis.clock = vis.ts = true; sync(); }
+  } else if (clockCard || tsCard) { /* no IO: assume visible, but only
+       for cards that exist -- no cards, no timer at all */
+    vis.clock = !!clockCard; vis.ts = !!tsCard; sync();
+  }
   document.addEventListener("visibilitychange", sync);
 
   function bothTimes(ms) {
@@ -1580,7 +1914,8 @@
     if (!ts.value.trim()) { tsOut.innerHTML = ""; return; }
     var r = parseTimestamp(ts.value);
     tsOut.innerHTML = r ? "按<b>" + r.unit + "</b>认<br>" + bothTimes(r.ms) +
-      "<br>秒 <b>" + r.ms / 1000 + "</b> · 毫秒 <b>" + r.ms + "</b>" :
+      "<br>秒 <b>" + r.ms / 1000 + "</b> · 毫秒 <b>" + r.ms + "</b>" +
+      (r.suspect ? '<br><span class="tool-err">年份出了 1900–2200：多半是秒 / 毫秒认错了（比如把毫秒当秒），核对一下原日志的位数。</span>' : "") :
       '<span class="tool-err">认不出这个时间戳。日志里那种纯数字才行，比如 1700000000。</span>';
     if (window.__toolTools && window.__toolTools.announce)
       window.__toolTools.announce(r ? "时间戳按" + r.unit + "认，本地 " + fmtDate(r.ms) + "。"
@@ -1644,9 +1979,10 @@
     if (c === "about") return { type: "print", text: ABOUT };
     if (c === "date" || c === "clear") return { type: c };
     if (c === "exit" || c === "quit") return { type: "exit" };
-    if (c === "go") return GO[parts[1]] ? { type: "go", id: GO[parts[1]] } :
+    function known(k) { return Object.prototype.hasOwnProperty.call(GO, k); }
+    if (c === "go") return known(parts[1]) ? { type: "go", id: GO[parts[1]] } :
       { type: "error", text: "go 后面跟一个板块名，比如 go tools。输入 help 看名单。" };
-    if (GO[c]) return { type: "go", id: GO[c] };
+    if (known(c)) return { type: "go", id: GO[c] }; /* "constructor" is not a section */
     return { type: "error", text: "没这个命令：" + c + "。输入 help 看能用的。" };
   }
   function typing(el) {
@@ -1695,7 +2031,8 @@
       el.setAttribute("tabindex", "-1");
       el.focus({ preventScroll: true });
       el.scrollIntoView({ behavior:
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+        (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          ? "auto" : "smooth" });
       if (window.history && window.history.replaceState) window.history.replaceState(null, "", "#" + r.id);
     }
   }
@@ -1709,6 +2046,7 @@
     closeBtn.addEventListener("click", function () { close(); });
     wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
     input.addEventListener("keydown", function (e) {
+      if (e.isComposing || e.keyCode === 229) return; /* IME: Enter confirms the candidate, not the command */
       if (e.key !== "Enter") return;
       var v = input.value; input.value = ""; run(v);
     });
@@ -1728,6 +2066,7 @@
   var openBtn = document.getElementById("term-open");
   if (openBtn) openBtn.addEventListener("click", open);
   document.addEventListener("keydown", function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape" && isOpen) close();
     else if (e.key === "`" && !e.ctrlKey && !e.metaKey && !e.altKey &&
              !typing(document.activeElement)) {
