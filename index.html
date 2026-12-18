@@ -25,6 +25,7 @@
       <a href="#projects">实践</a>
       <a href="#about">关于我</a>
       <a href="#privacy">隐私检查</a>
+      <a href="#calendar">日历</a>
       <a href="#links">链接</a>
     </nav>
   </header>
@@ -251,8 +252,37 @@
       <noscript><p class="section-note">隐私检查需要 JavaScript——关着 JS 本身就是一种很强的隐私保护，上面这些它一个也读不到。</p></noscript>
     </section>
 
+    <section class="section" id="calendar" aria-labelledby="calendar-title">
+      <h2 id="calendar-title"><span class="sec-no" aria-hidden="true">06</span> 日历</h2>
+      <p class="section-note">新历旧历一格看完，纯本地计算，不联网。节气按北京时间近似算，交节正好卡午夜的年份可能差一天。这里是节日日期，不是放假安排——法定假期每年政府公布，算不出来。</p>
+      <p class="cal-today" id="cal-today"></p>
+      <div class="cal-layout">
+        <div class="cal-main">
+          <div class="cal-bar">
+            <button class="btn" type="button" id="cal-prev" aria-label="上个月">←</button>
+            <h3 id="cal-title"></h3>
+            <button class="btn" type="button" id="cal-now">今天</button>
+            <button class="btn" type="button" id="cal-next" aria-label="下个月">→</button>
+          </div>
+          <div class="cal-grid" id="cal-grid" role="grid" aria-label="月历，周一开头"></div>
+        </div>
+        <aside class="cal-side">
+          <h3>倒数日</h3>
+          <ul class="cd-list" id="cal-countdown"></ul>
+          <h3>我的倒数日</h3>
+          <ul class="cd-list" id="cal-custom"></ul>
+          <div class="cal-addrow">
+            <input id="cal-cname" type="text" maxlength="30" placeholder="名字，比如 考试" aria-label="倒数日名字">
+            <input id="cal-cdate" type="date" aria-label="倒数日日期">
+            <button class="btn btn-primary" type="button" id="cal-add">加上</button>
+          </div>
+        </aside>
+      </div>
+      <noscript><p class="section-note">日历需要 JavaScript 在本地算。</p></noscript>
+    </section>
+
     <section class="section" id="links" aria-labelledby="links-title">
-      <h2 id="links-title"><span class="sec-no" aria-hidden="true">06</span> 链接</h2>
+      <h2 id="links-title"><span class="sec-no" aria-hidden="true">07</span> 链接</h2>
       <ul class="link-list">
         <li>
           <a href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">

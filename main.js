@@ -1050,3 +1050,214 @@
   try { storage = window.localStorage; } catch (e) {}
   initLike(LIKE_API, els, function (u, o) { return fetch(u, o); }, storage, observe);
 })();
+
+/* 日历：公历+农历+节气+节日倒数。纯本地计算，零网络请求。
+   农历表 1900-2100：每年 [正月初一公历月, 日, 闰月(0=无), 月大小位掩码(按月序,1=30天)]，
+   数据经 ICU 中国历逐日核对生成；节气按太阳视黄经近似计算（北京时间）。 */
+(function () {
+  "use strict";
+  var LUNAR = [[1,31,8,5842],[2,19,0,1874],[2,8,0,3749],[1,29,5,5706],[2,16,0,1611],[2,4,0,2715],[1,25,4,5462],[2,13,0,1386],[2,2,0,2905],[1,22,2,5970],[2,10,0,1874],[1,30,6,6949],[2,18,0,2853],[2,6,0,2635],[1,26,5,5291],[2,14,0,685],[2,3,0,1387],[1,23,3,2921],[2,11,0,3497],[2,1,7,7570],[2,20,0,3730],[2,8,0,3365],[1,28,6,6733],[2,16,0,2646],[2,5,0,694],[1,24,4,5557],[2,13,0,1748],[2,2,0,3753],[1,23,2,7826],[2,10,0,3730],[1,30,6,3366],[2,17,0,1323],[2,6,0,2647],[1,26,5,4790],[2,14,0,2906],[2,4,0,1748],[1,24,3,3785],[2,11,0,1865],[1,31,7,5779],[2,19,0,2707],[2,8,0,1323],[1,27,6,2651],[2,15,0,2733],[2,5,0,1386],[1,25,4,6997],[2,13,0,2980],[2,2,0,2889],[1,22,2,6803],[2,10,0,2709],[1,29,7,5421],[2,17,0,1334],[2,6,0,2733],[1,27,5,5546],[2,14,0,3506],[2,4,0,3492],[1,24,3,7497],[2,12,0,3402],[1,31,8,2709],[2,18,0,2711],[2,8,0,1366],[1,28,6,2741],[2,15,0,2773],[2,5,0,1746],[1,25,4,3749],[2,13,0,3749],[2,2,0,1610],[1,21,3,3223],[2,9,0,2715],[1,30,7,5466],[2,17,0,1386],[2,6,0,2921],[1,27,5,5970],[2,15,0,2898],[2,3,0,2853],[1,23,4,5707],[2,11,0,2635],[1,31,8,5291],[2,18,0,685],[2,7,0,1389],[1,28,6,2921],[2,16,0,3497],[2,5,0,3474],[1,25,4,7461],[2,13,0,3365],[2,2,10,6733],[2,20,0,2646],[2,9,0,694],[1,29,7,1461],[2,17,0,1749],[2,6,0,3753],[1,27,5,7826],[2,15,0,3730],[2,4,0,3366],[1,23,3,2646],[2,10,0,2647],[1,31,8,5334],[2,19,0,858],[2,7,0,1749],[1,28,5,3785],[2,16,0,1865],[2,5,0,1683],[1,24,4,5419],[2,12,0,1323],[2,1,0,2651],[1,22,2,5466],[2,9,0,1386],[1,29,7,6997],[2,18,0,2980],[2,7,0,2889],[1,26,5,6803],[2,14,0,2709],[2,3,0,1325],[1,23,4,2669],[2,10,0,2741],[1,31,9,5546],[2,19,0,1490],[2,8,0,3493],[1,28,6,7498],[2,16,0,3658],[2,5,0,3221],[1,25,4,5422],[2,12,0,1366],[2,1,0,2741],[1,22,2,5554],[2,10,0,1746],[1,29,6,3749],[2,17,0,3877],[2,7,0,1610],[1,26,5,3223],[2,13,0,1195],[2,2,0,1371],[1,23,3,2774],[2,11,0,2921],[1,31,11,5970],[2,19,0,2898],[2,8,0,2853],[1,28,6,6731],[2,15,0,2635],[2,4,0,1195],[1,24,5,1371],[2,12,0,1453],[2,1,0,2922],[1,22,2,6994],[2,10,0,3474],[1,30,7,7461],[2,17,0,3365],[2,6,0,2645],[1,26,5,5293],[2,14,0,1206],[2,2,0,1461],[1,23,3,3498],[2,11,0,3785],[2,1,8,7826],[2,19,0,3730],[2,8,0,3366],[1,28,6,2646],[2,15,0,2647],[2,4,0,1238],[1,24,4,1749],[2,12,0,1877],[2,2,0,1865],[1,21,3,3731],[2,9,0,1683],[1,29,7,5419],[2,17,0,1323],[2,5,0,2651],[1,26,5,5466],[2,14,0,1386],[2,3,0,2917],[1,23,4,5962],[2,11,0,2889],[1,31,8,6805],[2,19,0,2709],[2,7,0,1325],[1,27,6,2733],[2,15,0,2741],[2,5,0,1450],[1,24,4,2981],[2,12,0,3493],[2,2,0,3402],[1,22,3,7317],[2,9,0,3222],[1,29,7,6478],[2,17,0,1366],[2,6,0,2741],[1,26,5,5554],[2,14,0,1746],[2,3,0,3749],[1,24,4,3658],[2,10,0,1675],[1,30,8,3223],[2,18,0,1195],[2,7,0,1371],[1,27,6,2774],[2,15,0,2922],[2,5,0,1874],[1,25,4,5925],[2,12,0,2885],[2,1,0,2699],[1,21,2,5275],[2,9,0,1195]];
+  var MNAME = ["正月","二月","三月","四月","五月","六月","七月","八月","九月","十月","冬月","腊月"];
+  var DNAME = ["初一","初二","初三","初四","初五","初六","初七","初八","初九","初十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+  var STEM = "甲乙丙丁戊己庚辛壬癸", BRANCH = "子丑寅卯辰巳午未申酉戌亥", ZODIAC = "鼠牛虎兔龙蛇马羊猴鸡狗猪";
+  var DAY = 86400000;
+  function utc(y, m, d) { return Date.UTC(y, m - 1, d); }
+  function seqOf(y) { // 该农历年的月序列 [{m,leap,len}]
+    var t = LUNAR[y - 1900]; if (!t) return null;
+    var out = [], i = 0;
+    for (var m = 1; m <= 12; m++) {
+      out.push({ m: m, leap: false, len: (t[3] >> i++) & 1 ? 30 : 29 });
+      if (t[2] === m) out.push({ m: m, leap: true, len: (t[3] >> i++) & 1 ? 30 : 29 });
+    }
+    return out;
+  }
+  function solarToLunar(y, m, d) {
+    var t = utc(y, m, d), ly = y;
+    if (ly > 2100) ly = 2100;
+    while (ly >= 1900 && LUNAR[ly - 1900] && t < utc(ly, LUNAR[ly - 1900][0], LUNAR[ly - 1900][1])) ly--;
+    if (ly < 1900 || ly > 2100 || !LUNAR[ly - 1900]) return null;
+    var off = Math.round((t - utc(ly, LUNAR[ly - 1900][0], LUNAR[ly - 1900][1])) / DAY);
+    var seq = seqOf(ly);
+    for (var i = 0; i < seq.length; i++) {
+      if (off < seq[i].len) return { y: ly, m: seq[i].m, leap: seq[i].leap, d: off + 1, monthLen: seq[i].len };
+      off -= seq[i].len;
+    }
+    return null;
+  }
+  function lunarToSolar(ly, m, d) { // 非闰月
+    var t = LUNAR[ly - 1900]; if (!t) return null;
+    var seq = seqOf(ly), off = 0;
+    for (var i = 0; i < seq.length; i++) {
+      if (seq[i].m === m && !seq[i].leap) { off += Math.min(d, seq[i].len) - 1; break; }
+      off += seq[i].len;
+    }
+    var s = new Date(utc(ly, t[0], t[1]) + off * DAY);
+    return { y: s.getUTCFullYear(), m: s.getUTCMonth() + 1, d: s.getUTCDate() };
+  }
+  function ganzhi(y) { var i = ((y - 4) % 60 + 60) % 60; return STEM[i % 10] + BRANCH[i % 12] + "年 · 属" + ZODIAC[i % 12]; }
+  function lunarLabel(L) { return (L.leap ? "闰" : "") + MNAME[L.m - 1] + DNAME[L.d - 1]; }
+
+  /* 节气：太阳视黄经每 15 度一个，Meeus 低精度公式，时刻误差约十分钟量级 */
+  function sunLon(ms) {
+    var T = ((ms / DAY + 2440587.5) - 2451545) / 36525, r = Math.PI / 180;
+    var L0 = 280.46646 + T * (36000.76983 + 0.0003032 * T);
+    var M = 357.52911 + T * (35999.05029 - 0.0001537 * T);
+    var C = (1.914602 - T * (0.004817 + 0.000014 * T)) * Math.sin(M * r) +
+            (0.019993 - 0.000101 * T) * Math.sin(2 * M * r) + 0.000289 * Math.sin(3 * M * r);
+    var lon = L0 + C - 0.00569 - 0.00478 * Math.sin((125.04 - 1934.136 * T) * r);
+    return ((lon % 360) + 360) % 360;
+  }
+  var TERMS = ["春分","清明","谷雨","立夏","小满","芒种","夏至","小暑","大暑","立秋","处暑","白露","秋分","寒露","霜降","立冬","小雪","大雪","冬至","小寒","大寒","立春","雨水","惊蛰"];
+  var termCache = {};
+  function solarTerms(y) { // {"m-d": 名称} 北京时间
+    if (termCache[y]) return termCache[y];
+    var res = {};
+    function diff(a, b) { return ((a - b + 540) % 360) - 180; }
+    for (var k = 0; k < 24; k++) {
+      var target = k * 15, prev = null, pt = null;
+      for (var t = utc(y, 1, 1) - 2 * DAY; t < utc(y + 1, 1, 3); t += DAY) {
+        var lon = sunLon(t);
+        if (prev !== null) {
+          var a = diff(target, prev), b = diff(lon, prev);
+          if (a > 0 && a <= b) {
+            var lo = pt, hi = t;
+            for (var i = 0; i < 40; i++) { var mid = (lo + hi) / 2; if (diff(target, sunLon(mid)) > 0) lo = mid; else hi = mid; }
+            var cst = new Date((lo + hi) / 2 + 8 * 3600000);
+            if (cst.getUTCFullYear() === y) res[(cst.getUTCMonth() + 1) + "-" + cst.getUTCDate()] = TERMS[k];
+            break;
+          }
+        }
+        prev = lon; pt = t;
+      }
+    }
+    termCache[y] = res; return res;
+  }
+
+  var LUNAR_FEST = { "1-1":"春节","1-15":"元宵节","2-2":"龙抬头","3-3":"上巳节","5-5":"端午节","7-7":"七夕","7-15":"中元节","8-15":"中秋节","9-9":"重阳节","10-15":"下元节","12-8":"腊八节","12-23":"小年" };
+  var FIXED_FEST = { "1-1":"元旦","2-14":"情人节","3-8":"妇女节","3-12":"植树节","3-15":"消费者日","4-1":"愚人节","4-22":"地球日","5-1":"劳动节","5-4":"青年节","5-20":"520","6-1":"儿童节","6-5":"环境日","7-1":"建党节","8-1":"建军节","9-3":"抗战胜利日","9-10":"教师节","10-1":"国庆节","10-31":"万圣夜","11-11":"双十一","12-13":"国家公祭日","12-24":"平安夜","12-25":"圣诞节","12-31":"跨年夜" };
+  function nthWeekday(y, m, wd, n) { // wd 0=周日
+    var first = new Date(utc(y, m, 1)).getUTCDay();
+    return 1 + ((wd - first + 7) % 7) + (n - 1) * 7;
+  }
+  function floatingFest(y) {
+    var r = {};
+    r["5-" + nthWeekday(y, 5, 0, 2)] = "母亲节";
+    r["6-" + nthWeekday(y, 6, 0, 3)] = "父亲节";
+    r["11-" + nthWeekday(y, 11, 4, 4)] = "感恩节";
+    return r;
+  }
+  function festivalsOf(y, m, d, L) {
+    var out = [];
+    if (L && !L.leap) {
+      if (LUNAR_FEST[L.m + "-" + L.d]) out.push(LUNAR_FEST[L.m + "-" + L.d]);
+      if (L.m === 12 && L.d === L.monthLen) out.push("除夕");
+    }
+    var term = solarTerms(y)[m + "-" + d];
+    if (term === "清明") out.push("清明节");
+    if (FIXED_FEST[m + "-" + d]) out.push(FIXED_FEST[m + "-" + d]);
+    var fl = floatingFest(y)[m + "-" + d];
+    if (fl) out.push(fl);
+    return out;
+  }
+  function upcoming(today, count) { // today {y,m,d}；扫未来 400 天找节日
+    var res = [], base = utc(today.y, today.m, today.d);
+    for (var i = 0; i <= 400 && res.length < 60; i++) {
+      var s = new Date(base + i * DAY), y = s.getUTCFullYear(), m = s.getUTCMonth() + 1, d = s.getUTCDate();
+      var f = festivalsOf(y, m, d, solarToLunar(y, m, d));
+      f.forEach(function (name) { res.push({ name: name, y: y, m: m, d: d, days: i, wd: s.getUTCDay() }); });
+    }
+    return res.slice(0, count || 10);
+  }
+
+  var api = { solarToLunar: solarToLunar, lunarToSolar: lunarToSolar, lunarLabel: lunarLabel, ganzhi: ganzhi,
+              solarTerms: solarTerms, festivalsOf: festivalsOf, upcoming: upcoming, MNAME: MNAME, DNAME: DNAME };
+  if (typeof window !== "undefined") window.__calTools = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (typeof document === "undefined") return;
+  var grid = document.getElementById("cal-grid");
+  if (!grid) return;
+  var title = document.getElementById("cal-title"), todayEl = document.getElementById("cal-today"),
+      countEl = document.getElementById("cal-countdown"), customEl = document.getElementById("cal-custom");
+  var now = new Date();
+  var TODAY = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  var view = { y: TODAY.y, m: TODAY.m };
+  var WD = ["日","一","二","三","四","五","六"];
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]; }); }
+  function renderToday() {
+    var L = solarToLunar(TODAY.y, TODAY.m, TODAY.d);
+    var wd = new Date(utc(TODAY.y, TODAY.m, TODAY.d)).getUTCDay();
+    var f = festivalsOf(TODAY.y, TODAY.m, TODAY.d, L);
+    var term = solarTerms(TODAY.y)[TODAY.m + "-" + TODAY.d];
+    todayEl.innerHTML = "<strong>今天 " + TODAY.y + " 年 " + TODAY.m + " 月 " + TODAY.d + " 日 · 星期" + WD[wd] + "</strong>" +
+      (L ? "<span>农历 " + esc(lunarLabel(L)) + " · " + esc(ganzhi(L.y)) + "</span>" : "") +
+      (term ? "<span class=\"cal-tag\">" + esc(term) + "</span>" : "") +
+      f.map(function (x) { return "<span class=\"cal-tag fest\">" + esc(x) + "</span>"; }).join("");
+  }
+  function render() {
+    var y = view.y, m = view.m;
+    var L1 = solarToLunar(y, m, 1);
+    title.textContent = y + " 年 " + m + " 月" + (L1 ? " · " + ganzhi(solarToLunar(y, m, 15) ? solarToLunar(y, m, 15).y : L1.y) : "");
+    var first = new Date(utc(y, m, 1)).getUTCDay();
+    var lead = (first + 6) % 7; // 周一开头
+    var days = new Date(utc(y, m + 1, 0)).getUTCDate();
+    var terms = solarTerms(y), html = "";
+    ["一","二","三","四","五","六","日"].forEach(function (w) { html += "<div class=\"cal-wd\" aria-hidden=\"true\">" + w + "</div>"; });
+    for (var i = 0; i < lead; i++) html += "<div class=\"cal-cell empty\"></div>";
+    for (var d = 1; d <= days; d++) {
+      var L = solarToLunar(y, m, d), f = festivalsOf(y, m, d, L), term = terms[m + "-" + d];
+      var wd = new Date(utc(y, m, d)).getUTCDay();
+      var sub = f[0] || term || (L ? (L.d === 1 ? (L.leap ? "闰" : "") + MNAME[L.m - 1] : DNAME[L.d - 1]) : "");
+      var cls = "cal-cell" + (wd === 0 || wd === 6 ? " weekend" : "") +
+        (y === TODAY.y && m === TODAY.m && d === TODAY.d ? " today" : "") + (L && L.d === 1 ? " lunar-first" : "");
+      var label = y + "年" + m + "月" + d + "日 星期" + WD[wd] + (L ? " 农历" + lunarLabel(L) : "") +
+        (term ? " " + term : "") + (f.length ? " " + f.join(" ") : "");
+      html += "<div class=\"" + cls + "\" role=\"gridcell\" aria-label=\"" + esc(label) + "\" title=\"" + esc(label) + "\">" +
+        "<span class=\"cal-d\">" + d + "</span><span class=\"cal-sub" + (f[0] ? " fest" : term ? " term" : "") + "\">" + esc(sub) + "</span></div>";
+    }
+    grid.innerHTML = html;
+  }
+  function shift(n) {
+    var t = view.y * 12 + (view.m - 1) + n;
+    view = { y: Math.floor(t / 12), m: t % 12 + 1 };
+    if (view.y < 1900) view = { y: 1900, m: 1 };
+    if (view.y > 2100) view = { y: 2100, m: 12 };
+    render();
+  }
+  document.getElementById("cal-prev").addEventListener("click", function () { shift(-1); });
+  document.getElementById("cal-next").addEventListener("click", function () { shift(1); });
+  document.getElementById("cal-now").addEventListener("click", function () { view = { y: TODAY.y, m: TODAY.m }; render(); });
+  function renderCountdown() {
+    countEl.innerHTML = upcoming(TODAY, 10).map(function (x) {
+      return "<li><span class=\"cd-days\">" + (x.days === 0 ? "今天" : x.days + " 天") + "</span>" +
+        "<span class=\"cd-name\">" + esc(x.name) + "</span>" +
+        "<span class=\"cd-date\">" + x.y + "-" + String(x.m).padStart(2, "0") + "-" + String(x.d).padStart(2, "0") + " 周" + WD[x.wd] + "</span></li>";
+    }).join("");
+  }
+  /* 自定义倒数日：只存访客自己浏览器 */
+  var store = null; try { store = window.localStorage; } catch (e) {}
+  function loadCustom() { try { return JSON.parse(store.getItem("star-page-countdowns") || "[]"); } catch (e) { return []; } }
+  function saveCustom(a) { try { store.setItem("star-page-countdowns", JSON.stringify(a)); } catch (e) {} }
+  function renderCustom() {
+    var items = loadCustom(), base = utc(TODAY.y, TODAY.m, TODAY.d);
+    customEl.innerHTML = items.length ? items.map(function (it, i) {
+      var p = String(it.date).split("-").map(Number);
+      var days = Math.round((utc(p[0], p[1], p[2]) - base) / DAY);
+      return "<li><span class=\"cd-days\">" + (days === 0 ? "今天" : days > 0 ? days + " 天" : "过了 " + (-days) + " 天") + "</span>" +
+        "<span class=\"cd-name\">" + esc(it.name) + "</span><span class=\"cd-date\">" + esc(it.date) + "</span>" +
+        "<button class=\"cal-del\" type=\"button\" data-i=\"" + i + "\" aria-label=\"删除 " + esc(it.name) + "\">×</button></li>";
+    }).join("") : "<li class=\"cd-empty\">还没有。加一个你自己的日子，只存在你这台设备上。</li>";
+    Array.prototype.forEach.call(customEl.querySelectorAll(".cal-del"), function (b) {
+      b.addEventListener("click", function () { var a = loadCustom(); a.splice(+b.getAttribute("data-i"), 1); saveCustom(a); renderCustom(); });
+    });
+  }
+  var addBtn = document.getElementById("cal-add");
+  if (addBtn) addBtn.addEventListener("click", function () {
+    var name = document.getElementById("cal-cname").value.trim().slice(0, 30);
+    var date = document.getElementById("cal-cdate").value;
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    var a = loadCustom(); if (a.length >= 20) return;
+    a.push({ name: name, date: date }); saveCustom(a); renderCustom();
+    document.getElementById("cal-cname").value = "";
+  });
+  renderToday(); render(); renderCountdown(); renderCustom();
+})();
