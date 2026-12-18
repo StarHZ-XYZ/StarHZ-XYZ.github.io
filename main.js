@@ -1261,3 +1261,94 @@
   });
   renderToday(); render(); renderCountdown(); renderCustom();
 })();
+
+/* Iteration 1: scrollspy + back-to-top. Local only. */
+(function () {
+  if (typeof document === "undefined") return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('.topbar nav a[href^="#"]'));
+  if ("IntersectionObserver" in window && links.length) {
+    var map = {};
+    links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.removeAttribute("aria-current"); });
+        if (map[e.target.id]) map[e.target.id].setAttribute("aria-current", "true");
+      });
+    }, { rootMargin: "-30% 0px -60% 0px" });
+    Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); });
+  }
+  var btn = document.getElementById("to-top");
+  if (!btn) return;
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function toggle() { btn.hidden = window.scrollY < 900; }
+  window.addEventListener("scroll", toggle, { passive: true }); toggle();
+  btn.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: reduce.matches ? "auto" : "smooth" });
+  });
+})();
+
+/* Iteration 1: comms toolbox. Pure local math, no network. */
+(function () {
+  function subnet(input) {
+    var m = String(input || "").trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+    if (!m) return null;
+    var o = m.slice(1, 5).map(Number), bits = Number(m[5]);
+    if (o.some(function (n) { return n > 255; }) || bits > 32) return null;
+    var ip = ((o[0] << 24) >>> 0) + (o[1] << 16) + (o[2] << 8) + o[3];
+    var mask = bits === 0 ? 0 : (0xFFFFFFFF << (32 - bits)) >>> 0;
+    var net = (ip & mask) >>> 0, bcast = (net | (~mask >>> 0)) >>> 0;
+    function fmt(n) { return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."); }
+    var total = Math.pow(2, 32 - bits);
+    return { bits: bits, mask: fmt(mask), network: fmt(net), broadcast: fmt(bcast),
+      first: bits >= 31 ? fmt(net) : fmt(net + 1), last: bits >= 31 ? fmt(bcast) : fmt(bcast - 1),
+      total: total, hosts: bits >= 31 ? total : total - 2,
+      private: o[0] === 10 || (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168) };
+  }
+  function dbm(v) { var mw = Math.pow(10, v / 10); return { mw: mw, w: mw / 1000 }; }
+  function rf(mhz, km) {
+    if (!(mhz > 0)) return null;
+    var lambda = 299792458 / (mhz * 1e6);
+    return { lambda: lambda, quarter: lambda / 4,
+      fspl: km > 0 ? 32.44 + 20 * Math.log10(mhz) + 20 * Math.log10(km) : null };
+  }
+  var api = { subnet: subnet, dbm: dbm, rf: rf };
+  if (typeof window !== "undefined") window.__toolTools = api;
+  if (typeof document === "undefined") return;
+  function $(id) { return document.getElementById(id); }
+  function num(v, digits) {
+    if (!isFinite(v)) return "—";
+    if (v !== 0 && (Math.abs(v) < 0.001 || Math.abs(v) >= 1e7)) return v.toExponential(3);
+    return Number(v.toFixed(digits == null ? 3 : digits)).toLocaleString("zh-CN");
+  }
+  function renderSubnet() {
+    var el = $("tool-cidr"), out = $("tool-subnet-out"); if (!el || !out) return;
+    var r = subnet(el.value);
+    out.innerHTML = r ?
+      "网络地址 <b>" + r.network + "/" + r.bits + "</b><br>子网掩码 <b>" + r.mask + "</b><br>" +
+      "广播地址 <b>" + r.broadcast + "</b><br>可用范围 <b>" + r.first + " – " + r.last + "</b><br>" +
+      "地址总数 <b>" + num(r.total, 0) + "</b> · 可用主机 <b>" + num(r.hosts, 0) + "</b>" +
+      (r.private ? "<br>私有地址段（RFC 1918）" : "") :
+      '<span class="tool-err">格式不对，写成 192.168.1.10/24 这样。</span>';
+  }
+  function renderDbm() {
+    var el = $("tool-dbm"), out = $("tool-dbm-out"); if (!el || !out) return;
+    var v = parseFloat(el.value);
+    if (!isFinite(v)) { out.innerHTML = '<span class="tool-err">填一个数字，比如 20 或 -70。</span>'; return; }
+    var r = dbm(v);
+    out.innerHTML = "<b>" + num(v, 2) + " dBm</b> = <b>" + num(r.mw) + " mW</b> = <b>" + num(r.w, 6) + " W</b><br>" +
+      "记住：+3 dB 约翻倍，+10 dB 是 10 倍。";
+  }
+  function renderRf() {
+    var f = $("tool-freq"), d = $("tool-dist"), out = $("tool-rf-out"); if (!f || !out) return;
+    var r = rf(parseFloat(f.value), d ? parseFloat(d.value) : 0);
+    if (!r) { out.innerHTML = '<span class="tool-err">频率要大于 0。</span>'; return; }
+    var lam = r.lambda >= 1 ? num(r.lambda) + " m" : num(r.lambda * 100, 2) + " cm";
+    var q = r.quarter >= 1 ? num(r.quarter) + " m" : num(r.quarter * 100, 2) + " cm";
+    out.innerHTML = "波长 <b>" + lam + "</b> · 四分之一波长天线约 <b>" + q + "</b>" +
+      (r.fspl != null ? "<br>自由空间损耗 <b>" + num(r.fspl, 2) + " dB</b>" : "<br>距离大于 0 才会算损耗。");
+  }
+  [["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf]]
+    .forEach(function (pair) { var el = $(pair[0]); if (el) el.addEventListener("input", pair[1]); });
+  renderSubnet(); renderDbm(); renderRf();
+})();

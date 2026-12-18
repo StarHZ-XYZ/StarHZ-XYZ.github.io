@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://starhz-xyz.github.io/sitemap.xml

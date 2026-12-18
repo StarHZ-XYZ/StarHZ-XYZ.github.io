@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践与构想、关于我。纯静态，本站不放统计；卡巴斯基威胁图会自动连它自己的服务。">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070a12">
+  <link rel="canonical" href="https://starhz-xyz.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Star Page（RJY）">
+  <meta property="og:title" content="Star Page（RJY）· 主站与 Star One 开源专栏">
+  <meta property="og:description" content="通信、Android 与 Linux、开源。开源项目 XyzInfo，本地隐私检查，新历旧历日历和通信小工具。">
+  <meta property="og:url" content="https://starhz-xyz.github.io/">
+  <meta property="og:locale" content="zh_CN">
+  <meta name="twitter:card" content="summary">
   <title>Star Page（RJY）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
@@ -26,6 +35,7 @@
       <a href="#about">关于我</a>
       <a href="#privacy">隐私检查</a>
       <a href="#calendar">日历</a>
+      <a href="#tools">工具箱</a>
       <a href="#links">链接</a>
     </nav>
   </header>
@@ -37,9 +47,8 @@
       <p class="hero-sub">RJY · 主站 · 开源专栏 STAR ONE</p>
       <p class="hero-line">
         这是我的主站。开源项目放在 <a href="#star-one">Star One</a> 专栏里，
-        目前是 XyzInfo；往后是关注的方向、做过的实践和还没做完的想法，
-        关于我写在最后。纯静态，由 GitHub Pages 托管，
-        本站自己没有统计。只有一个自动联网的例外：隐私检查里的卡巴斯基威胁图滚到附近会自动连卡巴斯基（它能看到你的 IP，还自带统计组件）；IP 和天气工具点了才连，页脚点赞滚到那儿才读一次我自己的计数接口。
+        目前是 XyzInfo；还有本地隐私检查、新历旧历日历和几个通信小工具。
+        纯静态、本站不放统计，联网的地方都写在明面上。
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#star-one">Star One 开源项目</a>
@@ -281,8 +290,47 @@
       <noscript><p class="section-note">日历需要 JavaScript 在本地算。</p></noscript>
     </section>
 
+    <section class="section" id="tools" aria-labelledby="tools-title">
+      <h2 id="tools-title"><span class="sec-no" aria-hidden="true">07</span> 通信工具箱</h2>
+      <p class="section-note">学通信和折腾网络时真会用到的几个换算。全部在你的浏览器本地算，输入就出结果，不联网、不上传。</p>
+      <div class="fun-grid">
+        <article class="fun-card">
+          <h3>子网计算</h3>
+          <p class="card-en">IPv4 SUBNET</p>
+          <div class="fun-form">
+            <label class="fun-label" for="tool-cidr">IP / 前缀长度</label>
+            <input id="tool-cidr" type="text" autocomplete="off" spellcheck="false" value="192.168.1.10/24" placeholder="例如 10.0.0.5/26">
+          </div>
+          <div class="fun-output tool-out" id="tool-subnet-out" aria-live="polite"></div>
+        </article>
+        <article class="fun-card">
+          <h3>功率换算</h3>
+          <p class="card-en">dBm / mW / W</p>
+          <div class="fun-form">
+            <label class="fun-label" for="tool-dbm">功率（dBm）</label>
+            <input id="tool-dbm" type="number" step="any" value="20">
+          </div>
+          <div class="fun-output tool-out" id="tool-dbm-out" aria-live="polite"></div>
+          <p class="fun-fine">手机 Wi-Fi 信号常见 -30 到 -90 dBm，家用路由发射功率常见 20 dBm 上下。</p>
+        </article>
+        <article class="fun-card fun-wide">
+          <h3>频率、波长与自由空间损耗</h3>
+          <p class="card-en">RF · FSPL</p>
+          <div class="fun-form tool-row">
+            <div><label class="fun-label" for="tool-freq">频率（MHz）</label>
+            <input id="tool-freq" type="number" step="any" min="0" value="2400"></div>
+            <div><label class="fun-label" for="tool-dist">距离（km）</label>
+            <input id="tool-dist" type="number" step="any" min="0" value="1"></div>
+          </div>
+          <div class="fun-output tool-out" id="tool-rf-out" aria-live="polite"></div>
+          <p class="fun-fine">自由空间损耗是理想值：真实环境还有墙、树、雨和多径，只会比这个更差。</p>
+        </article>
+      </div>
+      <noscript><p class="section-note">工具箱需要 JavaScript 在本地算。</p></noscript>
+    </section>
+
     <section class="section" id="links" aria-labelledby="links-title">
-      <h2 id="links-title"><span class="sec-no" aria-hidden="true">07</span> 链接</h2>
+      <h2 id="links-title"><span class="sec-no" aria-hidden="true">08</span> 链接</h2>
       <ul class="link-list">
         <li>
           <a href="https://github.com/StarHZ-XYZ" rel="noopener noreferrer">
@@ -291,7 +339,7 @@
           </a>
         </li>
       </ul>
-      <p class="section-note">这里是我的主站，由 GitHub Pages 托管。代码和项目问题可以走 GitHub，其他事看下面的邮箱。</p>
+      <p class="section-note">这里是我的主站，由 GitHub Pages 托管。代码和项目问题可以走 GitHub。公开邮箱准备好后会补在下面。</p>
     </section>
   </main>
 
@@ -324,6 +372,7 @@
     <button type="button" data-season="winter" aria-pressed="false">冬</button>
   </div>
 
+  <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
   <script src="main.js" defer></script>
 </body>
 </html>

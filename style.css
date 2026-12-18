@@ -844,3 +844,23 @@ button.btn:focus-visible, .fun-form input:focus-visible { outline: 3px solid var
 @media (max-width:359px){.cal-cell{min-height:48px;padding:3px}.cal-sub{font-size:.64em}}
 @media (max-width:240px){.cal-main{display:none}.cal-addrow{display:none}.cd-date{display:none}.cd-days{min-width:4em}}
 @media print{.cal-bar .btn,.cal-addrow,.cal-del{display:none!important}.cal-cell,.cd-list li{background:#fff}}
+
+/* iteration 1: anchors, scrollspy, toolbox, to-top */
+section[id]{scroll-margin-top:76px}
+.topbar nav a[aria-current="true"]{color:var(--accent);text-decoration:underline;text-underline-offset:5px}
+@media (max-width:899px){
+  .topbar{gap:6px 14px}
+  .topbar nav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .topbar nav::-webkit-scrollbar{display:none}
+  .topbar nav a{white-space:nowrap}
+}
+.tool-out{font-family:var(--mono);font-size:.92rem;line-height:1.9;color:var(--muted);overflow-wrap:anywhere}
+.tool-out b{color:var(--text);font-weight:600}
+.tool-out .tool-err{color:var(--amber)}
+.tool-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:480px){.tool-row{grid-template-columns:1fr}}
+.to-top{position:fixed;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:11;width:42px;height:42px;border:1px solid var(--line);background:rgba(9,13,24,.92);color:var(--accent);font-family:var(--mono);font-size:1.05rem;cursor:pointer}
+.to-top:hover{border-color:var(--accent)}
+.to-top:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (max-width:240px){.to-top{display:none!important}}
+@media print{.to-top{display:none!important}}
