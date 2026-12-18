@@ -752,7 +752,7 @@ button.btn:focus-visible, .fun-form input:focus-visible { outline: 3px solid var
   /* watch: Star One + 链接 only in nav; threat map becomes a link */
   .topbar nav a:nth-child(5) { display:none; }
   .fun-card { padding:14px; clip-path:none; }
-  #cybermap-load, .fun-frame { display:none !important; }
+  .fun-frame { display:none !important; } /* watch: map is not auto-loaded, link only */
   .fun-actions .btn { flex:1 1 100%; }
 }
 @media print { .fun-actions, .fun-form, .fun-frame { display:none !important; } .fun-card { background:#fff; clip-path:none; } }

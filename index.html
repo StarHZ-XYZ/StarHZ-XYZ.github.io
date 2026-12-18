@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践与构想、关于我。纯静态，无统计。">
+  <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践与构想、关于我。纯静态，本站不放统计；卡巴斯基威胁图会自动连它自己的服务。">
   <meta name="color-scheme" content="dark">
   <title>Star Page（RJY）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
@@ -38,7 +38,7 @@
         这是我的主站。开源项目放在 <a href="#star-one">Star One</a> 专栏里，
         目前是 XyzInfo；往后是关注的方向、做过的实践和还没做完的想法，
         关于我写在最后。纯静态，由 GitHub Pages 托管，
-        没有统计；平时不连外部——隐私检查的工具点了才连，页脚点赞滚到那儿才读一次我自己的计数接口。
+        本站自己没有统计。只有一个自动联网的例外：隐私检查里的卡巴斯基威胁图滚到附近会自动连卡巴斯基（它能看到你的 IP，还自带统计组件）；IP 和天气工具点了才连，页脚点赞滚到那儿才读一次我自己的计数接口。
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#star-one">Star One 开源项目</a>
@@ -48,7 +48,7 @@
         <div><dt>HOST</dt><dd>GitHub Pages</dd></div>
         <div><dt>COLUMN</dt><dd>Star One</dd></div>
         <div><dt>STACK</dt><dd>静态 / Canvas</dd></div>
-        <div><dt>TRACKING</dt><dd>无</dd></div>
+        <div><dt>TRACKING</dt><dd>本站无</dd></div>
       </dl>
     </section>
 
@@ -178,7 +178,7 @@
           再自己动手验证。
         </p>
         <p>
-          这个站不放统计脚本，不加载外部字体和 CDN。平时不连任何外部服务；例外只有两处，都写在明面上：你主动点「隐私检查」里的联网工具时连对应的第三方（卡片上写明连谁），滚到页脚点赞区时向我自己的 Cloudflare 计数接口读一次总数。
+          这个站自己不放统计脚本，不加载外部字体和 CDN。联网只有三处，都写在明面上：「隐私检查」里的卡巴斯基威胁图滚到附近会自动连卡巴斯基，它能看到你的公网 IP，页面里还带它自己的统计组件；IP 和天气工具是你主动点才连对应的第三方（卡片上写明连谁）；滚到页脚点赞区时向我自己的 Cloudflare 计数接口读一次总数。
           你看到的星空和四季效果是本地 Canvas 画的，右下角可以切换季节；关掉 JavaScript 也能正常读。
         </p>
       </div>
@@ -187,7 +187,7 @@
 
     <section class="section" id="privacy" aria-labelledby="privacy-title">
       <h2 id="privacy-title"><span class="sec-no" aria-hidden="true">05</span> 隐私检查</h2>
-      <p class="section-note">看看一个网站不用你同意、不用你登录，能从你的浏览器里读走什么。主检查全部在本地跑，零网络；下面要联网的工具点了才连，卡片上写明连谁，连不上会告诉你试过哪些源。</p>
+      <p class="section-note">看看一个网站不用你同意、不用你登录，能从你的浏览器里读走什么。主检查全部在本地跑，零网络。卡巴斯基威胁图滚到附近会自动加载（会连卡巴斯基）；IP 和天气点了才连，卡片上写明连谁，连不上会告诉你试过哪些源。</p>
 
       <div class="fun-grid">
         <article class="fun-card fun-wide">
@@ -240,13 +240,12 @@
         <article class="fun-card fun-wide">
           <h3>卡巴斯基全球威胁图</h3>
           <p class="card-en">KASPERSKY CYBERMAP</p>
-          <p>卡巴斯基自家遥测画的实时威胁地球，好看，但别当成中立的全球攻击排名。它在国内经常连不上，所以默认只给入口；想嵌在页面里看可以试一下，不通会明说，不会一直黑着装死。它的页面还带自己的统计组件。</p>
+          <p>卡巴斯基自家遥测画的实时威胁地球，好看，但别当成中立的全球攻击排名。默认显示：滚到附近就自动连 cybermap.kaspersky.com 加载，不用点——所以卡巴斯基能看到你的公网 IP，它的页面还带自己的统计组件。连不上会明说，不会一直黑着装死。手表那种超小屏太挤，只给链接。</p>
           <div class="fun-actions">
             <a class="btn btn-primary" href="https://cybermap.kaspersky.com/" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a>
-            <button class="btn" type="button" id="cybermap-load">试着嵌在这里</button>
           </div>
           <div class="fun-output" id="cybermap-box" hidden></div>
-          <p class="fun-status" id="cybermap-status" role="status"></p>
+          <p class="fun-status" id="cybermap-status" role="status">滚到附近会自动加载威胁图。</p>
         </article>
       </div>
       <noscript><p class="section-note">隐私检查需要 JavaScript——关着 JS 本身就是一种很强的隐私保护，上面这些它一个也读不到。</p></noscript>
@@ -284,7 +283,7 @@
       <!-- 联系方式留空：公开邮箱注册好后在这里加 mailto 链接 -->
     </section>
     <p><span class="pixel-star small" aria-hidden="true"></span> Star Page（RJY）· Star One 开源专栏</p>
-    <p class="foot-note">主站 · GitHub Pages 托管 · 无统计 · 工具点了才联网，点赞滚到才读数</p>
+    <p class="foot-note">主站 · GitHub Pages 托管 · 本站无统计 · 威胁图自动连卡巴斯基，其他工具点了才联网</p>
   </footer>
 
   <div class="season-switch" id="season-switch" role="group" aria-label="四季效果" hidden>

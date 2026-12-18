@@ -891,9 +891,20 @@
     }, { timeout: 10000, maximumAge: 300000 });
   });
 
-  /* --- Kaspersky: link first, embed is an optional attempt --- */
-  var mapBtn = $("cybermap-load"), mapBox = $("cybermap-box"), mapStatus = $("cybermap-status");
-  if (mapBtn && mapBox) mapBtn.addEventListener("click", function () {
+  /* --- Kaspersky: auto-loads when scrolled near (no click needed).
+     This is the site's one automatic third-party connection, and the
+     copy says so. Watch-size screens keep just the link. --- */
+  var mapBox = $("cybermap-box"), mapStatus = $("cybermap-status");
+  var mapStarted = false, mapWanted = false;
+  function loadCybermap() {
+    mapWanted = true;
+    if (mapStarted || !mapBox) return;
+    if (window.innerWidth <= 240) {
+      if (mapStatus) mapStatus.textContent =
+        "这块屏太小，威胁图挤不下，所以没自动加载——点上面的「新窗口打开」看。屏变大它会自己加载。";
+      return;
+    }
+    mapStarted = true;
     mapBox.hidden = false; mapBox.innerHTML = "";
     var f = document.createElement("iframe");
     f.className = "fun-frame"; f.title = "卡巴斯基全球威胁图";
@@ -903,24 +914,42 @@
     f.addEventListener("load", function () {
       loaded = true;
       if (mapStatus) mapStatus.textContent =
-        "框子加载完了。要是里面还是黑的，多半是 WebGL 或它自己的资源被挡了，用上面的新窗口链接看。";
+        "威胁图加载完了。要是里面还是黑的，多半是 WebGL 或它自己的资源被挡了，用上面的新窗口链接看。";
     });
     f.src = "https://cybermap.kaspersky.com/en/widget/dynamic/dark";
     mapBox.appendChild(f);
-    if (mapStatus) mapStatus.textContent = "正在连 cybermap.kaspersky.com，等几秒…";
+    if (mapStatus) mapStatus.textContent = "正在连 cybermap.kaspersky.com 加载威胁图，等几秒…";
     window.setTimeout(function () {
       if (!loaded && mapStatus) mapStatus.textContent =
-        "10 秒了还没加载出来：你的网络到卡巴斯基多半不通，或预览窗口挡了它。这不怪你——点上面的「新窗口打开」，或者发布后在浏览器里再试。";
+        "10 秒了还没加载出来：你的网络到卡巴斯基多半不通，或当前窗口挡了它。这不怪你——点上面的「新窗口打开」试试。";
     }, 10000);
-  });
+  }
+  if (mapBox) {
+    var mapCard = mapBox.parentNode || mapBox;
+    if (typeof IntersectionObserver !== "undefined") {
+      var mapIO = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) { mapIO.disconnect(); loadCybermap(); break; }
+        }
+      }, { rootMargin: "600px 0px" });
+      mapIO.observe(mapCard);
+    } else {
+      loadCybermap();
+    }
+    /* folded/watch start: load once the screen grows past watch size */
+    window.addEventListener("resize", function () {
+      if (mapWanted && !mapStarted && window.innerWidth > 240) loadCybermap();
+    });
+  }
 
   window.__privacyTools = { validIP: validIP, wmo: wmo, fnv: fnv, collectLocal: collectLocal,
     ipSources: ipSources, weatherSources: weatherSources, trySources: trySources,
-    CITIES: CITIES, runLocal: runLocal, doIP: doIP, doWeather: doWeather };
+    CITIES: CITIES, runLocal: runLocal, doIP: doIP, doWeather: doWeather,
+    loadCybermap: loadCybermap };
 })();
 
 /* ===== 点赞：自己的 Cloudflare Worker + KV，见 like-worker/README.md =====
-   页面打开零请求；点赞区滚进视口才读一次总数。没填地址就什么都不连、
+   点赞本身页面打开不请求；点赞区滚进视口才读一次总数。没填地址就什么都不连、
    不显示假数字。 */
 (function () {
   // 部署后把 Worker 地址填这里（末尾不要斜杠），例如
