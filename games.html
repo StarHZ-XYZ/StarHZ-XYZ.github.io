@@ -24,7 +24,7 @@
 <meta name="twitter:image:alt" content="Star Page 分享图：深色星空、像素星和站名">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"小游戏 · Star Page","url":"https://starhz-xyz.github.io/games.html","description":"Star Page 小游戏：贪吃蛇（穿墙、只撞自己才结束）、2048、记忆翻牌。纯本地运行，不联网、不统计，最高分只存在自己的浏览器里。","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"Star Page（RJY）","url":"https://starhz-xyz.github.io/"}}</script>
 <title>小游戏 · Star Page</title>
-<link rel="stylesheet" href="style.css?v=20261219.5">
+<link rel="stylesheet" href="style.css?v=20261219.6">
 <link rel="stylesheet" href="games.css?v=20261219.5">
 </head><body>
 <a class="skip" href="#main">跳到正文</a>
@@ -40,7 +40,7 @@
   </div>
 
   <section class="game-panel" role="tabpanel" id="panel-snake" data-game-panel="snake" aria-labelledby="tab-snake" tabindex="0">
-    <p class="game-hud"><span>分数 <strong id="snake-score">0</strong></span><span>最高 <strong id="snake-best">0</strong></span></p>
+    <p class="game-hud"><span>分数 <strong id="snake-score">0</strong></span><span>最高 <strong id="snake-best">0</strong></span><span>长度 <strong id="snake-length">3</strong></span></p>
     <canvas id="snake-canvas" width="384" height="384" role="img" aria-label="贪吃蛇游戏区：方向键、WASD、滑动或下方按钮控制，空格暂停，R 重开"></canvas>
     <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束。空格暂停 / 继续，R 重开。</p>
     <p class="game-status" id="snake-status" role="status"></p>
@@ -48,6 +48,13 @@
       <button class="game-btn" type="button" id="snake-start">开始 / 继续</button>
       <button class="game-btn" type="button" id="snake-pause">暂停</button>
       <button class="game-btn" type="button" id="snake-restart">重开</button>
+      <label for="snake-speed">速度
+        <select class="game-select" id="snake-speed">
+          <option value="slow">慢</option>
+          <option value="normal" selected>标准</option>
+          <option value="fast">快</option>
+        </select>
+      </label>
     </div>
     <div class="dpad" role="group" aria-label="方向按钮">
       <span class="spacer"></span><button type="button" data-snake-dir="up" aria-label="向上">↑</button><span class="spacer"></span>
@@ -58,7 +65,7 @@
   </section>
 
   <section class="game-panel" role="tabpanel" id="panel-2048" data-game-panel="2048" aria-labelledby="tab-2048" tabindex="0" hidden>
-    <p class="game-hud"><span>分数 <strong id="g2048-score">0</strong></span><span>最高 <strong id="g2048-best">0</strong></span></p>
+    <p class="game-hud"><span>分数 <strong id="g2048-score">0</strong></span><span>最高 <strong id="g2048-best">0</strong></span><span>最大块 <strong id="g2048-max">0</strong></span></p>
     <div id="g2048-board" role="group" aria-label="2048 游戏区：方向键或滑动合并相同数字，Z 撤销一步"></div>
     <p class="game-status" id="g2048-status" role="status"></p>
     <div class="game-controls">
@@ -68,7 +75,7 @@
   </section>
 
   <section class="game-panel" role="tabpanel" id="panel-memory" data-game-panel="memory" aria-labelledby="tab-memory" tabindex="0" hidden>
-    <p class="game-hud"><span>步数 <strong id="memory-moves">0</strong></span><span>最佳步数 <strong id="memory-best">—</strong></span></p>
+    <p class="game-hud"><span>步数 <strong id="memory-moves">0</strong></span><span>最佳步数 <strong id="memory-best">—</strong></span><span>已配对 <strong id="memory-pairs">0 / 8</strong></span></p>
     <div id="memory-board" role="group" aria-label="记忆翻牌游戏区"></div>
     <p class="game-status" id="memory-status" role="status"></p>
     <div class="game-controls">
@@ -87,5 +94,5 @@
 </div>
 
 </main>
-<script src="games.js?v=20261219.4" defer></script>
+<script src="games.js?v=20261219.5" defer></script>
 </body></html>

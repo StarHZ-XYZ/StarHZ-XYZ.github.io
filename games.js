@@ -23,7 +23,13 @@
     this.snake.unshift(head);
     if(eating){this.score+=10;this.ate=true;this.placeFood();}else this.snake.pop();
     return true;};
-  SnakeGame.prototype.interval=function(){return Math.max(70,180-this.score);};
+  SnakeGame.prototype.interval=function(){return snakeInterval(this.score,"normal");};
+  /* 速度档：慢/标准/快只缩放步进间隔，分数越高越快的曲线不变 */
+  var SNAKE_SPEEDS={slow:1.45,normal:1,fast:0.68};
+  function snakeInterval(score,speed){
+    var k=Object.prototype.hasOwnProperty.call(SNAKE_SPEEDS,speed)
+      ?SNAKE_SPEEDS[speed]:1;
+    return Math.max(45,Math.round(Math.max(70,180-(score||0))*k));}
 
   function slideRow(row){var vals=row.filter(function(v){return v!==0;}),out=[],gain=0;
     for(var i=0;i<vals.length;i++){
@@ -114,7 +120,8 @@
 
   var api={SnakeGame:SnakeGame,G2048:G2048,MemoryGame:MemoryGame,slideRow:slideRow,
     plan2048:plan2048,swipeDir:swipeDir,clone2048:clone2048,
-    MEMORY_LEVELS:MEMORY_LEVELS,memoryBestKey:memoryBestKey,gameKeyAction:gameKeyAction};
+    MEMORY_LEVELS:MEMORY_LEVELS,memoryBestKey:memoryBestKey,gameKeyAction:gameKeyAction,
+    SNAKE_SPEEDS:SNAKE_SPEEDS,snakeInterval:snakeInterval};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
   global.StarGames=api;
   if(typeof document==="undefined")return;
@@ -157,6 +164,9 @@
   /* 贪吃蛇：步进与渲染分离，rAF 插值 */
   var snake=new SnakeGame(16),cv=$("snake-canvas"),ctx=cv&&cv.getContext("2d");
   var rafId=null,running=false,prevSnake=null,lastStepAt=0,deathAt=0,particles=[];
+  var snakeSpeed="normal";
+  try{var sv=localStorage.getItem("star-snake-speed");
+    if(sv&&Object.prototype.hasOwnProperty.call(SNAKE_SPEEDS,sv))snakeSpeed=sv;}catch(e){}
   function snapshot(){prevSnake=snake.snake.map(function(p){return{x:p.x,y:p.y};});}
   snapshot();
   function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);
@@ -197,10 +207,11 @@
     ctx.globalAlpha=1;}
   function snakeHud(msg){$("snake-score").textContent=snake.score;
     $("snake-best").textContent=best("star-snake-best",snake.score);
+    var lenEl=$("snake-length");if(lenEl)lenEl.textContent=snake.snake.length;
     if(msg)$("snake-status").textContent=msg;}
   function stopSnake(){running=false;if(rafId){cancelAnimationFrame(rafId);rafId=null;}}
   function frame(now){if(!running)return;
-    var stepMs=snake.interval();if(!lastStepAt)lastStepAt=now;
+    var stepMs=snakeInterval(snake.score,snakeSpeed);if(!lastStepAt)lastStepAt=now;
     var guard=0;
     while(now-lastStepAt>=stepMs&&guard++<4){
       snapshot();
@@ -217,7 +228,7 @@
           var a=Math.random()*Math.PI*2,v=0.5+Math.random()*1.1;
           particles.push({x:foodBefore.x,y:foodBefore.y,
             vx:Math.cos(a)*v,vy:Math.sin(a)*v,born:now});}}
-      stepMs=snake.interval();}
+      stepMs=snakeInterval(snake.score,snakeSpeed);}
     if(now-lastStepAt>stepMs)lastStepAt=now;
     drawSnake(reduced?1:Math.min(1,(now-lastStepAt)/stepMs),now);
     rafId=requestAnimationFrame(frame);}
@@ -243,6 +254,13 @@
     $("snake-pause").addEventListener("click",toggleSnake);
     var rb=$("snake-restart");
     if(rb)rb.addEventListener("click",restartSnake);
+    var spd=$("snake-speed");
+    if(spd){spd.value=snakeSpeed;
+      spd.addEventListener("change",function(){
+        if(Object.prototype.hasOwnProperty.call(SNAKE_SPEEDS,spd.value)){
+          snakeSpeed=spd.value;
+          try{localStorage.setItem("star-snake-speed",snakeSpeed);}catch(e){}
+          lastStepAt=0; /* 换档立即生效，不等旧间隔走完 */}});}
     document.querySelectorAll("[data-snake-dir]").forEach(function(b){
       b.addEventListener("click",function(){snakeDir(b.dataset.snakeDir);});});
     swipe(cv,snakeDir);
@@ -278,6 +296,8 @@
     return true;}
   function hud2048(msg){syncUndo();$("g2048-score").textContent=score2048;
     $("g2048-best").textContent=best("star-2048-best",score2048);
+    var maxEl=$("g2048-max");
+    if(maxEl)maxEl.textContent=tiles.reduce(function(m,t){return Math.max(m,t.v);},0);
     $("g2048-status").textContent=msg||(over2048()?"没路了，游戏结束。点新局再来。":
       won2048?"到 2048 了，还能继续冲。":"方向键 / 滑动合并相同数字。");}
   function reset2048(){tiles=[];score2048=0;won2048=false;moveQueue=[];animating=false;
@@ -349,6 +369,8 @@
         ("第 "+(i+1)+" 张牌，未翻开"));});
     $("memory-moves").textContent=mem.moves;
     $("memory-best").textContent=best(memoryBestKey(mem.pairs))||"—";
+    var pairEl=$("memory-pairs");
+    if(pairEl)pairEl.textContent=mem.matched+" / "+mem.pairs;
     if(msg)$("memory-status").textContent=msg;}
   function flipCard(i){
     if(!memStart)memStart=Date.now();

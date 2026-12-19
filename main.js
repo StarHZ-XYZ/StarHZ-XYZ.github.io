@@ -9,7 +9,11 @@
   if (!ctx) return; /* canvas blocked: this module dies alone, not the site */
   var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var stars = [];
-  var w = 0, h = 0, raf = 0, t = 0, lastFrame = 0;
+  var w = 0, h = 0, raf = 0, t = 0;
+  /* No frame-rate cap: rAF follows the display (60/120/144Hz+).
+     Weak devices get FEWER stars instead (density scale below),
+     never a lower refresh rate. */
+  var density = 1, slowFrames = 0, lastNow = 0;
   /* Alpha is quantised to 17 prebuilt strings: the old code built a
      fresh "rgba(...)" string (with toFixed) for every star on every
      frame -- up to ~180 allocations/frame for a background twinkle. */
@@ -30,7 +34,11 @@
     // ~1 star per 9000 css px; watches get a sparse sky, TVs a fuller one
     var cap = w <= 240 ? 36 : (w >= 1600 ? 240 : 180);
     var floor = w <= 240 ? 18 : 60;
-    var count = Math.min(cap, Math.max(floor, Math.floor((w * h) / 9000)));
+    var nav = window.navigator || {};
+    if ((nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) ||
+        (nav.deviceMemory && nav.deviceMemory <= 4) ||
+        (nav.connection && nav.connection.saveData)) density = Math.min(density, 0.65);
+    var count = Math.round(Math.min(cap, Math.max(floor, Math.floor((w * h) / 9000))) * density);
     stars = [];
     for (var i = 0; i < count; i++) {
       stars.push({
@@ -77,7 +85,8 @@
   function frame(now) {
     t = now || 0;
     ctx.clearRect(0, 0, w, h);
-    for (var i = 0; i < stars.length; i++) {
+    var draw = Math.max(12, Math.floor(stars.length * density));
+    for (var i = 0; i < draw; i++) {
       var s = stars[i];
       var tw = 0.55 + 0.45 * Math.sin(s.p + t * 0.001 * s.v);
       ctx.fillStyle = STAR_FILL[Math.round((0.35 + tw * 0.6) * 16)];
@@ -91,19 +100,23 @@
     drawOrbit();
   }
 
-  /* 30fps is plenty for a seconds-period twinkle and halves the
-     full-screen clear/composite work of both background canvases
-     (they repaint the whole viewport every drawn frame). 32ms, not
-     33.3, so 60Hz jitter does not drop it to 20fps. */
+  /* Uncapped: draw on every rAF tick, whatever the panel refresh is.
+     If frames keep missing even a 30Hz budget, shed star density
+     (down to 35%) instead of capping the rate -- motion stays as
+     smooth as the display allows, just with a sparser sky. */
   function loop(now) {
     raf = window.requestAnimationFrame(loop);
-    if (now - lastFrame < 32) return;
-    lastFrame = now;
+    if (lastNow && now - lastNow > 34) {
+      if (++slowFrames >= 45 && density > 0.35) {
+        density = Math.max(0.35, density * 0.75); slowFrames = 0;
+      }
+    } else if (slowFrames > 0) slowFrames--;
+    lastNow = now;
     frame(now);
   }
   function start() {
     stop();
-    lastFrame = 0;
+    lastNow = 0; slowFrames = 0;
     if (reduce.matches) { frame(4000); return; } // one static sky
     raf = window.requestAnimationFrame(loop);
   }
@@ -186,6 +199,7 @@
     [-.5,.72],[-.42,.28],[-.92,.18],[-.6,.02],[-.88,-.38],[-.42,-.28],
     [-.5,-.78],[-.16,-.5]];
   var w = 0, h = 0, raf = 0, last = 0, summerGlow = null;
+  var density = 1, slowFrames = 0; /* shed particles, never cap fps */
   var particles = [], current = "winter", choice = "auto";
 
   function seasonForMonth(m) {
@@ -299,7 +313,8 @@
       }
       ctx.fillStyle = summerGlow; ctx.fillRect(0, 0, w, h);
     }
-    for (var i = 0; i < particles.length; i++) {
+    var draw = Math.max(6, Math.floor(particles.length * density));
+    for (var i = 0; i < draw; i++) {
       var p = particles[i];
       p.y += p.vy * dt;
       p.x += (p.vx + Math.sin(now * 0.001 * p.swaySpeed + p.phase) * p.sway) * dt;
@@ -314,15 +329,19 @@
     }
   }
 
-  function loop(now) {
+  function loop(now) { /* uncapped: every rAF tick, dt from real time */
     raf = window.requestAnimationFrame(loop);
-    if (last && now - last < 32) return; /* 30fps, same as the sky */
     if (!last) { last = now; return; }
+    if (now - last > 34) {
+      if (++slowFrames >= 45 && density > 0.35) {
+        density = Math.max(0.35, density * 0.75); slowFrames = 0;
+      }
+    } else if (slowFrames > 0) slowFrames--;
     var dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     frame(dt, now);
   }
-  function stop() { if (raf) window.cancelAnimationFrame(raf); raf = 0; last = 0; }
+  function stop() { if (raf) window.cancelAnimationFrame(raf); raf = 0; last = 0; slowFrames = 0; }
   function start() {
     stop();
     if (reduce.matches || w <= 240 || !particles.length) {
@@ -1717,7 +1736,24 @@
       level: shown < 0 ? "no" : shown < 10 ? "thin" : shown < 20 ? "ok" : "roomy",
       nearField: fspl < 0 };
   }
-  var api = { subnet: subnet, dbm: dbm, rf: rf, linkBudget: linkBudget };
+  /* 数据量与速率：运营商卖的是 Mbps（兆比特），下载显示的是 MB/s
+     （兆字节），差 8 倍。sizeMB 用十进制 MB（1 MB = 10^6 字节，
+     与硬盘/流量标称一致）；MiB 另给一份，系统里看到的常是它。 */
+  function dataRate(mbps, sizeMB) {
+    if (!isFinite(mbps) || !(mbps > 0)) return null;
+    var out = { mbps: mbps, mbPerSec: mbps / 8, mibPerSec: mbps * 1e6 / 8 / 1048576,
+      seconds: null };
+    if (isFinite(sizeMB) && sizeMB > 0) out.seconds = sizeMB * 8 / mbps;
+    return out;
+  }
+  function fmtDuration(sec) {
+    if (!isFinite(sec) || sec < 0) return null;
+    if (sec < 60) return Math.round(sec * 10) / 10 + " 秒";
+    if (sec < 3600) return Math.floor(sec / 60) + " 分 " + Math.round(sec % 60) + " 秒";
+    return Math.floor(sec / 3600) + " 小时 " + Math.round(sec % 3600 / 60) + " 分";
+  }
+  var api = { subnet: subnet, dbm: dbm, rf: rf, linkBudget: linkBudget,
+    dataRate: dataRate, fmtDuration: fmtDuration };
   if (typeof window !== "undefined") window.__toolTools = api;
   if (typeof document === "undefined") return;
   function $(id) { return document.getElementById(id); }
@@ -1805,12 +1841,28 @@
       (r.nearField ? '<br><span class="tool-err">' + NEAR_FIELD + "</span>" : "");
     announce("链路预算：接收功率 " + num(r.pr, 2) + " dBm，余量 " + num(r.margin, 2) + " dB。" + verdict);
   }
-  [["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf]]
+  function renderRate() {
+    var rEl = $("tool-rate"), sEl = $("tool-size"), out = $("tool-rate-out");
+    if (!rEl || !out) return;
+    var r = dataRate(parseFloat(rEl.value), sEl ? parseFloat(sEl.value) : NaN);
+    if (!r) { out.innerHTML = '<span class="tool-err">速率填大于 0 的数字（Mbps），比如家里宽带 100、300、1000。</span>';
+      announce("速率换算：速率填大于 0 的数字，单位 Mbps。"); return; }
+    out.innerHTML = "<b>" + num(r.mbps, 2) + " Mbps</b> = <b>" + num(r.mbPerSec, 2) +
+      " MB/s</b>（约 " + num(r.mibPerSec, 2) + " MiB/s）" +
+      (r.seconds != null
+        ? "<br>下 " + num(parseFloat(sEl.value), 2) + " MB 理想约 <b>" +
+          fmtDuration(r.seconds) + "</b>（跑满标称速率才有这个数，实际看源站和 Wi-Fi）"
+        : "<br>再填个文件大小（MB），就算要下多久。");
+    announce(num(r.mbps, 2) + " Mbps 等于 " + num(r.mbPerSec, 2) + " MB 每秒" +
+      (r.seconds != null ? "，理想约 " + fmtDuration(r.seconds) + "。" : "。"));
+  }
+  [["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf],
+   ["tool-rate", renderRate], ["tool-size", renderRate]]
     .concat(["tx", "gt", "gr", "freq", "dist", "loss", "sens"].map(function (k) {
       return ["tool-lb-" + k, renderLink];
     }))
     .forEach(function (pair) { var el = $(pair[0]); if (el) el.addEventListener("input", pair[1]); });
-  renderSubnet(); renderDbm(); renderRf(); renderLink();
+  renderSubnet(); renderDbm(); renderRf(); renderLink(); renderRate();
   liveReady = true; /* the first paint must not announce itself */
 })();
 

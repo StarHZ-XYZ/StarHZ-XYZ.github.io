@@ -1212,3 +1212,18 @@ section[id]{scroll-margin-top:0}
 .fun-form input,.fun-form select{font-size:max(16px,1rem)}
 .cal-addrow input{font-size:max(16px,1em)}
 a,button,input,select,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* ---- 迭代打磨：卡片悬停微光、选中色、细滚动条（只动 transform/颜色） ---- */
+::selection{background:rgba(125,211,252,.35)}
+@media (hover:hover){
+  .card,.oss-card,.fun-card{transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+  .card:hover,.oss-card:hover,.fun-card:hover{transform:translateY(-2px);
+    border-color:#35466b;box-shadow:0 10px 28px rgba(2,6,16,.45)}
+  .link-list a{transition:transform .15s ease,border-color .15s ease,background-color .15s ease}
+  .link-list a:hover{transform:translateX(3px)}
+}
+html{scrollbar-color:#2b3a5c #070a12;scrollbar-width:thin}
+@media (prefers-reduced-motion:reduce){
+  .card,.oss-card,.fun-card,.link-list a{transition:none}
+  .card:hover,.oss-card:hover,.fun-card:hover,.link-list a:hover{transform:none}
+}
