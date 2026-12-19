@@ -17,7 +17,7 @@
   <title>Star Page（RJY）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
   <!-- 改了 style.css / main.js 就把两处 ?v= 一起升一号，防 CDN 和浏览器缓存旧版（真发生过） -->
-  <link rel="stylesheet" href="style.css?v=20261218.5">
+  <link rel="stylesheet" href="style.css?v=20261219.1">
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -192,7 +192,7 @@
           再自己动手验证。
         </p>
         <p>
-          这个站自己不放统计脚本，不加载外部字体和 CDN。联网只有两类，都写在明面上：「隐私检查」里的卡巴斯基威胁图滚到附近会自动连卡巴斯基，它能看到你的公网 IP，页面里还带它自己的统计组件；IP 和天气工具是你主动点才连对应的第三方（卡片上写明连谁）。页脚点赞的计数接口还没部署，现在不连任何东西；部署后会把这句改成实话。
+          这个站自己不放统计脚本，不加载外部字体和 CDN。联网只有两类，都写在明面上：「隐私检查」里的卡巴斯基威胁图滚到附近会自动连卡巴斯基，它能看到你的公网 IP，页面里还带它自己的统计组件；IP 和天气工具是你主动点才连对应的第三方（卡片上写明连谁）。页脚点赞走我自己的 Cloudflare 接口：滚到页脚才向它读一次总数，点了才记一票，服务端只存 IP 的加盐哈希、不存明文，一人一下是近似（换网络还能再点）。
           你看到的星空和四季效果是本地 Canvas 画的，右下角可以切换季节；关掉 JavaScript 也能正常读。
         </p>
       </div>
@@ -424,6 +424,7 @@
         <summary>更新日志</summary>
         <p class="changelog-date">2026-12-19</p>
         <ul>
+          <li>页脚点赞上线：走我自己的 Cloudflare 接口，滚到页脚才读总数，只存 IP 加盐哈希，一人一下近似。</li>
           <li>博客分站 Star Log 上线，主站加上入口和最新文章清单；文章和动手记录放那边。</li>
         </ul>
         <p class="changelog-date">2026-12-18</p>
@@ -444,11 +445,11 @@
       <h2 id="like-title">觉得这站还行？</h2>
       <button class="like-btn" id="like-btn" type="button" disabled aria-pressed="false">
         <span class="like-star" aria-hidden="true">★</span>
-        <span id="like-label">点赞即将上线</span>
+        <span id="like-label">点个赞</span>
         <span class="like-count" id="like-count"></span>
       </button>
-      <p class="like-status" id="like-status" role="status">计数接口还没部署，所以先不显示数字——不编假的。</p>
-      <p class="like-fine">现在计数接口还没部署，这个按钮不连任何东西。部署之后点赞数会存在我自己的 Cloudflare 接口里，不是第三方统计：滚到这里才向它读一次总数，点了才记一票，服务端只存 IP 的加盐哈希，不存明文。一人一下是近似，换网络还能再点，图个乐。</p>
+      <p class="like-status" id="like-status" role="status"></p>
+      <p class="like-fine">点赞数存在我自己的 Cloudflare 接口里，不是第三方统计：滚到这里才向它读一次总数，点了才记一票，服务端只存 IP 的加盐哈希，不存明文。一人一下是近似，换网络还能再点，图个乐。</p>
     </section>
     <section class="contact" aria-labelledby="contact-title">
       <p class="contact-eyebrow"><span aria-hidden="true">//</span> CONTACT</p>
@@ -485,6 +486,6 @@
   </div>
 
   <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
-  <script src="main.js?v=20261218.5" defer></script>
+  <script src="main.js?v=20261219.1" defer></script>
 </body>
 </html>

@@ -1163,7 +1163,7 @@
 (function () {
   // 部署后把 Worker 地址填这里（末尾不要斜杠），例如
   // "https://star-page-like.你的子域.workers.dev"
-  var LIKE_API = "";
+  var LIKE_API = "https://star-page-like.lsacbglove0818.workers.dev";
 
   function initLike(api, els, fetchFn, storage, observe) {
     var btn = els.btn, label = els.label, countEl = els.count, status = els.status, box = els.box;
