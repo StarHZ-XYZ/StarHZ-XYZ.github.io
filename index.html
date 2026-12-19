@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.vore.top https://ipwho.is https://api.ipquery.io https://www.cloudflare.com https://api.ipify.org https://api.open-meteo.com https://geocoding-api.open-meteo.com https://wttr.in https://star-page-like.lsacbglove0818.workers.dev; frame-src https://cybermap.kaspersky.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.vore.top https://ipwho.is https://api.ipquery.io https://www.cloudflare.com https://api.ipify.org https://api.open-meteo.com https://geocoding-api.open-meteo.com https://wttr.in https://star-page-like.lsacbglove0818.workers.dev; frame-src https://cybermap.kaspersky.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; media-src 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践、本地隐私检查、新历旧历日历和通信工具箱。纯静态，本站不放统计；卡巴斯基威胁图会自动连它自己的服务。">
@@ -31,9 +31,10 @@
        这是不可执行的数据块，不要为它放宽 CSP。 -->
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Star Page（RJY）","url":"https://starhz-xyz.github.io/","description":"Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践、本地隐私检查、新历旧历日历和通信工具箱。纯静态，本站不放统计；卡巴斯基威胁图会自动连它自己的服务。","inLanguage":"zh-CN","author":{"@type":"Person","name":"RJY","url":"https://starhz-xyz.github.io/","sameAs":["https://github.com/StarHZ-XYZ"]},"publisher":{"@type":"Person","name":"RJY","url":"https://starhz-xyz.github.io/","sameAs":["https://github.com/StarHZ-XYZ"]}},{"@type":"SoftwareSourceCode","name":"XyzInfo","description":"Kotlin 写的 Android 设备信息与硬件检测工具，不需要 root，默认不联网，MIT 开源。","codeRepository":"https://github.com/StarHZ-XYZ/Xyzinfo","programmingLanguage":"Kotlin","runtimePlatform":"Android 7.0+","version":"v1.0.0","license":"https://opensource.org/license/mit","author":{"@type":"Person","name":"RJY","url":"https://starhz-xyz.github.io/","sameAs":["https://github.com/StarHZ-XYZ"]}}]}</script>
   <title>Star Page（RJY）</title>
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
   <!-- 改了 style.css / main.js 就把两处 ?v= 一起升一号，防 CDN 和浏览器缓存旧版（真发生过） -->
-  <link rel="stylesheet" href="style.css?v=20261219.6">
+  <link rel="stylesheet" href="style.css?v=20261219.7">
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -395,6 +396,17 @@
           <div class="fun-output tool-out" id="tool-rate-out"></div>
           <p class="fun-fine">理想值：跑满标称速率、不算协议开销。实际还看源站限速、Wi-Fi 信号和同网其他人。MB 按十进制（硬盘和流量标称口径），MiB 是系统里常看到的那个。</p>
         </article>
+        <article class="fun-card">
+          <h3>驻波比与回波损耗</h3>
+          <p class="card-en">VSWR / RETURN LOSS</p>
+          <p>天线匹配好不好，看驻波比。1 是理想，1.5 以内很好，超过 3 就该排查了。</p>
+          <div class="fun-form">
+            <div><label class="fun-label" for="tool-vswr">驻波比 VSWR</label>
+            <input id="tool-vswr" type="number" step="any" min="1" value="1.5"></div>
+          </div>
+          <div class="fun-output tool-out" id="tool-vswr-out"></div>
+          <p class="fun-fine">反射功率是没发出去、被弹回来的那部分。驻波比要在天线实际工作的频点上测，换频点结果就变。</p>
+        </article>
         <article class="fun-card" id="tool-clock-card">
           <h3>世界时钟</h3>
           <p class="card-en">TIME ZONES · LOCAL</p>
@@ -470,6 +482,7 @@
         <summary>更新日志</summary>
         <p class="changelog-date">2026-12-19</p>
         <ul>
+          <li>工具箱加「驻波比与回波损耗」；贪吃蛇加障碍砖模式；两站加回到顶部按钮和可安装到主屏幕的清单（PWA manifest）；博客首页可按标签筛选文章。</li>
           <li>动画刷新率无上限：星空、四季和游戏都跟随显示器刷新率（120/144Hz 全开），弱设备自动减少粒子数而不是降帧率；切后台仍暂停。工具箱加「速率与下载时间」，贪吃蛇加速度档；博客星空同步动态化，正文可调字号。</li>
           <li>安全加固：两站加内容安全策略（CSP）限制脚本与外连来源，加 security.txt；点赞接口加限流与来源校验。</li>
           <li>主站导航补「小游戏」入口，直达游戏页。</li>
@@ -532,6 +545,7 @@
   </div>
 
   <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
-  <script src="main.js?v=20261219.7" defer></script>
+  <script src="main.js?v=20261219.8" defer></script>
+<button class="back-top" id="back-top" type="button" aria-label="回到顶部" hidden>↑</button>
 </body>
 </html>

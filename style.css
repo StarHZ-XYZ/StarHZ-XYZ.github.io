@@ -1227,3 +1227,10 @@ html{scrollbar-color:#2b3a5c #070a12;scrollbar-width:thin}
   .card,.oss-card,.fun-card,.link-list a{transition:none}
   .card:hover,.oss-card:hover,.fun-card:hover,.link-list a:hover{transform:none}
 }
+
+.back-top{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;
+  width:48px;height:48px;border-radius:50%;cursor:pointer;font-size:20px;
+  background:rgba(10,16,31,.88);color:#7dd3fc;border:1px solid rgba(125,211,252,.45)}
+.back-top:hover{border-color:#7dd3fc}
+.back-top[hidden]{display:none}
+@media print{.back-top{display:none}}

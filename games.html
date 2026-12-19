@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; media-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Star Page 小游戏：贪吃蛇（穿墙、只撞自己才结束）、2048、记忆翻牌。纯本地运行，不联网、不统计，最高分只存在自己的浏览器里。">
@@ -23,8 +23,9 @@
 <meta name="twitter:image" content="https://starhz-xyz.github.io/og.png">
 <meta name="twitter:image:alt" content="Star Page 分享图：深色星空、像素星和站名">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"小游戏 · Star Page","url":"https://starhz-xyz.github.io/games.html","description":"Star Page 小游戏：贪吃蛇（穿墙、只撞自己才结束）、2048、记忆翻牌。纯本地运行，不联网、不统计，最高分只存在自己的浏览器里。","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"Star Page（RJY）","url":"https://starhz-xyz.github.io/"}}</script>
+<link rel="manifest" href="manifest.webmanifest">
 <title>小游戏 · Star Page</title>
-<link rel="stylesheet" href="style.css?v=20261219.6">
+<link rel="stylesheet" href="style.css?v=20261219.7">
 <link rel="stylesheet" href="games.css?v=20261219.5">
 </head><body>
 <a class="skip" href="#main">跳到正文</a>
@@ -42,7 +43,7 @@
   <section class="game-panel" role="tabpanel" id="panel-snake" data-game-panel="snake" aria-labelledby="tab-snake" tabindex="0">
     <p class="game-hud"><span>分数 <strong id="snake-score">0</strong></span><span>最高 <strong id="snake-best">0</strong></span><span>长度 <strong id="snake-length">3</strong></span></p>
     <canvas id="snake-canvas" width="384" height="384" role="img" aria-label="贪吃蛇游戏区：方向键、WASD、滑动或下方按钮控制，空格暂停，R 重开"></canvas>
-    <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束。空格暂停 / 继续，R 重开。</p>
+    <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束；障碍砖模式撞砖也结束。空格暂停 / 继续，R 重开。</p>
     <p class="game-status" id="snake-status" role="status"></p>
     <div class="game-controls">
       <button class="game-btn" type="button" id="snake-start">开始 / 继续</button>
@@ -53,6 +54,12 @@
           <option value="slow">慢</option>
           <option value="normal" selected>标准</option>
           <option value="fast">快</option>
+        </select>
+      </label>
+      <label for="snake-mode">模式
+        <select class="game-select" id="snake-mode">
+          <option value="open" selected>无障碍</option>
+          <option value="obstacles">障碍砖</option>
         </select>
       </label>
     </div>
@@ -94,5 +101,5 @@
 </div>
 
 </main>
-<script src="games.js?v=20261219.5" defer></script>
+<script src="games.js?v=20261219.6" defer></script>
 </body></html>

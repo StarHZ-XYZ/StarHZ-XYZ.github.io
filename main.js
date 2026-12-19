@@ -1752,8 +1752,21 @@
     if (sec < 3600) return Math.floor(sec / 60) + " 分 " + Math.round(sec % 60) + " 秒";
     return Math.floor(sec / 3600) + " 小时 " + Math.round(sec % 3600 / 60) + " 分";
   }
+  /* 驻波比 VSWR：天线/馈线匹配。反射系数 Γ=(VSWR-1)/(VSWR+1)，
+     回波损耗 RL=-20log10|Γ|，反射功率占比 Γ²，失配损耗 -10log10(1-Γ²)。
+     VSWR=1 是理想匹配（RL 无穷大）；小于 1 不存在。 */
+  function vswr(v) {
+    if (!isFinite(v) || v < 1) return null;
+    var g = (v - 1) / (v + 1);
+    if (!(g >= 0 && g < 1)) return null;
+    return { vswr: v, gamma: g,
+      returnLoss: g === 0 ? Infinity : -20 * Math.log10(g),
+      reflectedPct: g * g * 100,
+      mismatchLoss: -10 * Math.log10(1 - g * g),
+      level: v <= 1.5 ? "good" : v <= 2 ? "ok" : v <= 3 ? "poor" : "bad" };
+  }
   var api = { subnet: subnet, dbm: dbm, rf: rf, linkBudget: linkBudget,
-    dataRate: dataRate, fmtDuration: fmtDuration };
+    dataRate: dataRate, fmtDuration: fmtDuration, vswr: vswr };
   if (typeof window !== "undefined") window.__toolTools = api;
   if (typeof document === "undefined") return;
   function $(id) { return document.getElementById(id); }
@@ -1856,13 +1869,27 @@
     announce(num(r.mbps, 2) + " Mbps 等于 " + num(r.mbPerSec, 2) + " MB 每秒" +
       (r.seconds != null ? "，理想约 " + fmtDuration(r.seconds) + "。" : "。"));
   }
-  [["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf],
+  function renderVswr() {
+    var el = $("tool-vswr"), out = $("tool-vswr-out"); if (!el || !out) return;
+    var r = vswr(parseFloat(el.value));
+    if (!r) { out.innerHTML = '<span class="tool-err">驻波比最小是 1（理想匹配），填 1 到几之间的数，比如 1.5。</span>';
+      announce("驻波比最小是 1，填比如 1.5。"); return; }
+    var verdict = { good: "匹配很好，工程上够用了。", ok: "能用，多数设备说明书的上限就在这附近。",
+      poor: "偏高了：查接头、馈线和天线谐振点，发射功率有一部分被反射回来。",
+      bad: "很差：先别大功率发射，反射功率可能伤功放。逐段排查天线和馈线。" }[r.level];
+    out.innerHTML = "VSWR <b>" + num(r.vswr, 2) + "</b> · 反射系数 <b>" + num(r.gamma, 3) +
+      "</b><br>回波损耗 <b>" + (isFinite(r.returnLoss) ? num(r.returnLoss, 2) + " dB" : "∞（理想匹配）") +
+      "</b> · 反射功率 <b>" + num(r.reflectedPct, 2) + "%</b> · 失配损耗 <b>" +
+      num(r.mismatchLoss, 3) + " dB</b><br>" + '<span class="tool-verdict">' + verdict + "</span>";
+    announce("驻波比 " + num(r.vswr, 2) + "，反射功率 " + num(r.reflectedPct, 2) + "%。" + verdict);
+  }
+  [["tool-vswr", renderVswr], ["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf],
    ["tool-rate", renderRate], ["tool-size", renderRate]]
     .concat(["tx", "gt", "gr", "freq", "dist", "loss", "sens"].map(function (k) {
       return ["tool-lb-" + k, renderLink];
     }))
     .forEach(function (pair) { var el = $(pair[0]); if (el) el.addEventListener("input", pair[1]); });
-  renderSubnet(); renderDbm(); renderRf(); renderLink(); renderRate();
+  renderSubnet(); renderDbm(); renderRf(); renderLink(); renderRate(); renderVswr();
   liveReady = true; /* the first paint must not announce itself */
 })();
 
@@ -2221,5 +2248,24 @@
       else { el.classList.remove("section-arrive"); void el.offsetWidth; el.classList.add("section-arrive"); }
     }
     raf = requestAnimationFrame(frame);
+  });
+})();
+
+/* 回到顶部：滚过一屏才出现，缓动回顶（reduced-motion 直接跳） */
+(function () {
+  var b = document.getElementById("back-top");
+  if (!b) return;
+  var ticking = false;
+  function sync() {
+    ticking = false;
+    b.hidden = (window.scrollY || 0) < window.innerHeight * 0.9;
+  }
+  window.addEventListener("scroll", function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(sync); }
+  }, { passive: true });
+  sync();
+  b.addEventListener("click", function () {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
   });
 })();

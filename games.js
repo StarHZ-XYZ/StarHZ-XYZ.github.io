@@ -1,13 +1,22 @@
 "use strict";
 /* Star 小游戏：纯本地。蛇 rAF 插值 / 2048 transform 滑动 / 翻牌 3D。只动 transform/opacity。 */
 (function (global) {
-  function SnakeGame(size, rand){this.size=size||16;this.rand=rand||Math.random;this.reset();}
+  function SnakeGame(size, rand){this.size=size||16;this.rand=rand||Math.random;
+    this.obstacles=[];this.reset();}
+  /* 障碍模式：固定砖块阵（避开出生行），撞砖死；默认关，老玩法不变 */
+  SnakeGame.prototype.setObstacles=function(on){
+    if(!on){this.obstacles=[];return;}
+    var n=this.size,q=Math.floor(n/4),t=n-1-q;
+    this.obstacles=[{x:q,y:q},{x:q,y:q+1},{x:t,y:t},{x:t,y:t-1},
+      {x:t,y:q},{x:q,y:t}];};
   SnakeGame.prototype.reset=function(){var c=Math.floor(this.size/2);
     this.snake=[{x:c,y:c},{x:c-1,y:c},{x:c-2,y:c}];this.dir={x:1,y:0};
-    this.queue=[];this.score=0;this.alive=true;this.ate=false;this.placeFood();};
+    this.queue=[];this.score=0;this.alive=true;this.ate=false;
+    this.deathReason=null;this.placeFood();};
   SnakeGame.prototype.placeFood=function(){var free=[];
     for(var y=0;y<this.size;y++)for(var x=0;x<this.size;x++)
-      if(!this.snake.some(function(s){return s.x===x&&s.y===y;}))free.push({x:x,y:y});
+      if(!this.snake.some(function(s){return s.x===x&&s.y===y;})&&
+         !this.obstacles.some(function(s){return s.x===x&&s.y===y;}))free.push({x:x,y:y});
     this.food=free.length?free[Math.floor(this.rand()*free.length)]:null;};
   SnakeGame.prototype.setDir=function(x,y){
     var last=this.queue.length?this.queue[this.queue.length-1]:this.dir;
@@ -19,7 +28,10 @@
       y:(this.snake[0].y+this.dir.y+this.size)%this.size}; /* 穿墙 wrap，只有撞自己才死 */
     var eating=this.food&&head.x===this.food.x&&head.y===this.food.y;
     var body=eating?this.snake:this.snake.slice(0,-1);
-    if(body.some(function(s){return s.x===head.x&&s.y===head.y;})){this.alive=false;return false;}
+    if(this.obstacles.some(function(s){return s.x===head.x&&s.y===head.y;})){
+      this.alive=false;this.deathReason="obstacle";return false;}
+    if(body.some(function(s){return s.x===head.x&&s.y===head.y;})){
+      this.alive=false;this.deathReason="self";return false;}
     this.snake.unshift(head);
     if(eating){this.score+=10;this.ate=true;this.placeFood();}else this.snake.pop();
     return true;};
@@ -178,6 +190,11 @@
     ctx.fillStyle="#121d33";
     for(y=0;y<snake.size;y++)for(x=0;x<snake.size;x++)
       if((x+y)%2===0)ctx.fillRect(x*s,y*s,s,s);
+    ctx.fillStyle="#7f1d1d";
+    snake.obstacles.forEach(function(o){
+      roundRect(o.x*s+1.5,o.y*s+1.5,s-3,s-3,3);ctx.fill();
+      ctx.fillStyle="#fca5a5";ctx.fillRect(o.x*s+s*0.32,o.y*s+s*0.32,s*0.36,s*0.36);
+      ctx.fillStyle="#7f1d1d";});
     if(snake.food){
       var pulse=reduced?1:1+Math.sin(now/170)*0.16,fs=(s-8)*pulse,
           fx=snake.food.x*s+s/2,fy=snake.food.y*s+s/2;
@@ -217,7 +234,8 @@
       snapshot();
       var foodBefore=snake.food&&{x:snake.food.x,y:snake.food.y};
       if(!snake.step()){deathAt=now;running=false;rafId=null;
-        snakeHud("撞到自己了，游戏结束。得分 "+snake.score+"，点开始再来。");
+        snakeHud((snake.deathReason==="obstacle"?"撞到障碍砖了":"撞到自己了")+
+          "，游戏结束。得分 "+snake.score+"，点开始再来。");
         if(!reduced&&cv){cv.classList.remove("shake");void cv.offsetWidth;cv.classList.add("shake");}
         (function deathFrame(n){drawSnake(1,n);
           if(n-deathAt<600)requestAnimationFrame(deathFrame);})(now);
@@ -261,6 +279,19 @@
           snakeSpeed=spd.value;
           try{localStorage.setItem("star-snake-speed",snakeSpeed);}catch(e){}
           lastStepAt=0; /* 换档立即生效，不等旧间隔走完 */}});}
+    var modeEl=$("snake-mode"),snakeMode="open";
+    try{if(localStorage.getItem("star-snake-mode")==="obstacles")snakeMode="obstacles";}catch(e){}
+    function applyMode(){snake.setObstacles(snakeMode==="obstacles");
+      if(snake.food&&snake.obstacles.some(function(o){
+        return o.x===snake.food.x&&o.y===snake.food.y;}))snake.placeFood();}
+    applyMode();drawSnake(1,performance.now());
+    if(modeEl){modeEl.value=snakeMode;
+      modeEl.addEventListener("change",function(){
+        snakeMode=modeEl.value==="obstacles"?"obstacles":"open";
+        try{localStorage.setItem("star-snake-mode",snakeMode);}catch(e){}
+        stopSnake();snake.reset();applyMode();snapshot();deathAt=0;particles=[];
+        drawSnake(1,performance.now());
+        snakeHud(snakeMode==="obstacles"?"障碍模式：撞砖也结束。点开始。":"无障碍：只有撞自己才结束。点开始。");});}
     document.querySelectorAll("[data-snake-dir]").forEach(function(b){
       b.addEventListener("click",function(){snakeDir(b.dataset.snakeDir);});});
     swipe(cv,snakeDir);
