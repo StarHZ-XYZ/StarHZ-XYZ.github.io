@@ -2,6 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.vore.top https://ipwho.is https://api.ipquery.io https://www.cloudflare.com https://api.ipify.org https://api.open-meteo.com https://geocoding-api.open-meteo.com https://wttr.in https://star-page-like.lsacbglove0818.workers.dev; frame-src https://cybermap.kaspersky.com; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Star Page（RJY）的主站，GitHub Pages 托管。开源项目专栏 Star One，还有方向、实践、本地隐私检查、新历旧历日历和通信工具箱。纯静态，本站不放统计；卡巴斯基威胁图会自动连它自己的服务。">
   <meta name="color-scheme" content="dark">
@@ -441,6 +443,7 @@
         <summary>更新日志</summary>
         <p class="changelog-date">2026-12-19</p>
         <ul>
+          <li>安全加固：两站加内容安全策略（CSP）限制脚本与外连来源，加 security.txt；点赞接口加限流与来源校验。</li>
           <li>主站导航补「小游戏」入口，直达游戏页。</li>
           <li>加小游戏板块：贪吃蛇、2048、记忆翻牌，纯本地；博客分站同步。</li>
           <li>页脚加上线时间与已运行天数（本地计算）；博客分站同步。</li>
@@ -501,6 +504,6 @@
   </div>
 
   <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
-  <script src="main.js?v=20261219.4" defer></script>
+  <script src="main.js?v=20261219.5" defer></script>
 </body>
 </html>

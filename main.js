@@ -431,7 +431,7 @@
   function get(url, ms, text) {
     ms = ms || 5000;
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    var opt = { referrerPolicy: "no-referrer" };
+    var opt = { referrerPolicy: "no-referrer", credentials: "omit", cache: "no-store" };
     if (ctl) opt.signal = ctl.signal;
     var timer = 0;
     var timeout = new Promise(function (resolve, reject) {
@@ -1184,6 +1184,7 @@
     }
     function timed(url, opts) {
       opts = opts || {};
+      opts.credentials = "omit"; opts.referrerPolicy = "no-referrer"; opts.cache = "no-store";
       var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
       if (ctl) opts.signal = ctl.signal;
       var timer = 0;

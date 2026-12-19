@@ -1,3 +1,4 @@
+.games-main{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:24px 18px 48px}
 /* Star 小游戏：深色星空像素风，纯本地。动画只用 transform/opacity。 */
 .games{max-width:640px;margin:0 auto}
 .game-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
