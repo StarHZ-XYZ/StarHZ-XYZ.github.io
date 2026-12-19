@@ -15,8 +15,8 @@
     if(this.queue.length<3)this.queue.push({x:x,y:y});};
   SnakeGame.prototype.step=function(){this.ate=false;if(!this.alive)return false;
     if(this.queue.length)this.dir=this.queue.shift();
-    var head={x:this.snake[0].x+this.dir.x,y:this.snake[0].y+this.dir.y};
-    if(head.x<0||head.y<0||head.x>=this.size||head.y>=this.size){this.alive=false;return false;}
+    var head={x:(this.snake[0].x+this.dir.x+this.size)%this.size,
+      y:(this.snake[0].y+this.dir.y+this.size)%this.size}; /* 穿墙 wrap，只有撞自己才死 */
     var eating=this.food&&head.x===this.food.x&&head.y===this.food.y;
     var body=eating?this.snake:this.snake.slice(0,-1);
     if(body.some(function(s){return s.x===head.x&&s.y===head.y;})){this.alive=false;return false;}
@@ -145,6 +145,7 @@
     var dead=!snake.alive,deathT=dead&&deathAt?Math.min(1,(now-deathAt)/550):0;
     for(var i=snake.snake.length-1;i>=0;i--){
       var cur=snake.snake[i],prev=prevSnake[Math.min(i,prevSnake.length-1)]||cur;
+      if(Math.abs(cur.x-prev.x)>1||Math.abs(cur.y-prev.y)>1)prev=cur; /* 穿墙瞬间出现，不横扫棋盘 */
       var ix=prev.x+(cur.x-prev.x)*t,iy=prev.y+(cur.y-prev.y)*t;
       var pad=1.5+(dead?deathT*0.45:0)*s*0.5;
       ctx.globalAlpha=dead?1-deathT*0.55:1;
@@ -172,7 +173,7 @@
       snapshot();
       var foodBefore=snake.food&&{x:snake.food.x,y:snake.food.y};
       if(!snake.step()){deathAt=now;running=false;rafId=null;
-        snakeHud("撞了，游戏结束。得分 "+snake.score+"，点开始再来。");
+        snakeHud("撞到自己了，游戏结束。得分 "+snake.score+"，点开始再来。");
         if(!reduced&&cv){cv.classList.remove("shake");void cv.offsetWidth;cv.classList.add("shake");}
         (function deathFrame(n){drawSnake(1,n);
           if(n-deathAt<600)requestAnimationFrame(deathFrame);})(now);

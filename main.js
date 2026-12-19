@@ -2092,3 +2092,40 @@
     tick();
     setInterval(tick, 60000);
   })();
+
+/* 导航锚点平滑过渡：原生 smooth 远距离会猛地一窜、目标板块 reveal 还没触发，
+   看着像换了个页面。改为距离封顶的缓动滚动 + 先点亮目标板块再滚。 */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+  var raf = 0;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var id = a.getAttribute("href").slice(1);
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    el.querySelectorAll(".reveal").forEach(function (n) {
+      n.style.transitionDelay = ""; n.classList.add("in");
+    });
+    if (el.classList.contains("reveal")) el.classList.add("in");
+    var pad = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    var target = Math.max(0, el.getBoundingClientRect().top + window.scrollY - pad);
+    history.pushState(null, "", "#" + id);
+    if (reduce && reduce.matches) { window.scrollTo(0, target); return; }
+    var start = window.scrollY, dist = target - start;
+    if (Math.abs(dist) < 4) return;
+    var dur = Math.min(750, Math.max(280, Math.abs(dist) * 0.45)), t0 = null;
+    cancelAnimationFrame(raf);
+    function frame(now) {
+      if (!t0) t0 = now;
+      var k = Math.min(1, (now - t0) / dur);
+      var ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      window.scrollTo(0, start + dist * ease);
+      if (k < 1) raf = requestAnimationFrame(frame);
+      else { el.classList.remove("section-arrive"); void el.offsetWidth; el.classList.add("section-arrive"); }
+    }
+    raf = requestAnimationFrame(frame);
+  });
+})();

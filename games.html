@@ -4,7 +4,7 @@
 <meta name="description" content="Star Page 小游戏：贪吃蛇、2048、记忆翻牌。纯本地，不联网。">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#070a12">
 <title>小游戏 · Star Page</title>
-<link rel="stylesheet" href="style.css?v=20261219.3">
+<link rel="stylesheet" href="style.css?v=20261219.4">
 <link rel="stylesheet" href="games.css?v=20261219.2">
 </head><body>
 <main style="position:relative;z-index:1;max-width:760px;margin:0 auto;padding:24px 18px 48px">
@@ -21,6 +21,7 @@
   <section class="game-panel" data-game-panel="snake" aria-label="贪吃蛇">
     <p class="game-hud"><span>分数 <strong id="snake-score">0</strong></span><span>最高 <strong id="snake-best">0</strong></span></p>
     <canvas id="snake-canvas" width="384" height="384" aria-label="贪吃蛇游戏区"></canvas>
+    <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束。</p>
     <p class="game-status" id="snake-status" role="status"></p>
     <div class="game-controls">
       <button class="game-btn" type="button" id="snake-start">开始 / 继续</button>
@@ -52,5 +53,5 @@
 </div>
 
 </main>
-<script src="games.js?v=20261219.2" defer></script>
+<script src="games.js?v=20261219.3" defer></script>
 </body></html>
