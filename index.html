@@ -17,7 +17,7 @@
   <title>Star Page（RJY）</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
   <!-- 改了 style.css / main.js 就把两处 ?v= 一起升一号，防 CDN 和浏览器缓存旧版（真发生过） -->
-  <link rel="stylesheet" href="style.css?v=20261219.2">
+  <link rel="stylesheet" href="style.css?v=20261219.3">
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -430,6 +430,7 @@
         <summary>更新日志</summary>
         <p class="changelog-date">2026-12-19</p>
         <ul>
+          <li>页脚加上线时间与已运行天数（本地计算）；博客分站同步。</li>
           <li>点赞按钮移到页面右上角：走我自己的 Cloudflare 接口，按钮可见时读总数，只存 IP 加盐哈希，一人一下近似。</li>
           <li>博客分站 Star Log 上线，主站加上入口和最新文章清单；文章和动手记录放那边。</li>
         </ul>
@@ -458,6 +459,7 @@
       <!-- 联系方式留空：公开邮箱注册好后在这里加 mailto 链接，并改掉上面那句 -->
     </section>
     <p><span class="pixel-star small" aria-hidden="true"></span> Star Page（RJY）· Star One 开源专栏</p>
+    <p class="foot-note" id="site-uptime" data-since="2026-12-18" data-label="Star Page">Star Page 2026-12-18 上线</p>
     <p class="foot-note">主站 · GitHub Pages 托管 · 本站无统计 · 威胁图自动连卡巴斯基，其他工具点了才联网</p>
     <p><button class="term-open" id="term-open" type="button" aria-haspopup="dialog">&gt;_ 终端</button></p>
   </footer>
@@ -486,6 +488,6 @@
   </div>
 
   <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
-  <script src="main.js?v=20261219.2" defer></script>
+  <script src="main.js?v=20261219.3" defer></script>
 </body>
 </html>

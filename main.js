@@ -2075,3 +2075,20 @@
     }
   });
 })();
+
+  /* 上线运行时间：从上线日期 00:00（Asia/Shanghai）本地计算，每分钟只改文本 */
+  (function () {
+    var el = document.getElementById("site-uptime");
+    if (!el) return;
+    var since = Date.parse(el.getAttribute("data-since") + "T00:00:00+08:00");
+    if (!isFinite(since)) return;
+    var label = el.getAttribute("data-label") || "";
+    function tick() {
+      var diff = Math.max(0, Date.now() - since);
+      var mins = Math.floor(diff / 60000);
+      var d = Math.floor(mins / 1440), h = Math.floor(mins % 1440 / 60), m = mins % 60;
+      el.textContent = label + " " + el.getAttribute("data-since") + " 上线 · 已运行 " + d + " 天 " + h + " 小时 " + m + " 分";
+    }
+    tick();
+    setInterval(tick, 60000);
+  })();
