@@ -1765,8 +1765,16 @@
       mismatchLoss: -10 * Math.log10(1 - g * g),
       level: v <= 1.5 ? "good" : v <= 2 ? "ok" : v <= 3 ? "poor" : "bad" };
   }
+  /* 电池续航：Wh = mAh/1000 × V；可用能量再乘可用比例，续航 = Wh / W。 */
+  function battery(mah, volts, watts, effPct) {
+    if (![mah, volts, watts, effPct].every(isFinite) ||
+        mah <= 0 || volts <= 0 || watts <= 0 || effPct <= 0 || effPct > 100) return null;
+    var wh = mah / 1000 * volts, usable = wh * effPct / 100;
+    if (!isFinite(wh) || !isFinite(usable)) return null;
+    return { wh: wh, usableWh: usable, hours: usable / watts };
+  }
   var api = { subnet: subnet, dbm: dbm, rf: rf, linkBudget: linkBudget,
-    dataRate: dataRate, fmtDuration: fmtDuration, vswr: vswr };
+    dataRate: dataRate, fmtDuration: fmtDuration, vswr: vswr, battery: battery };
   if (typeof window !== "undefined") window.__toolTools = api;
   if (typeof document === "undefined") return;
   function $(id) { return document.getElementById(id); }
@@ -1883,13 +1891,27 @@
       num(r.mismatchLoss, 3) + " dB</b><br>" + '<span class="tool-verdict">' + verdict + "</span>";
     announce("驻波比 " + num(r.vswr, 2) + "，反射功率 " + num(r.reflectedPct, 2) + "%。" + verdict);
   }
-  [["tool-vswr", renderVswr], ["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf],
+  function renderBattery() {
+    var ids = ["tool-bat-mah", "tool-bat-v", "tool-bat-w", "tool-bat-eff"];
+    var els = ids.map($), out = $("tool-bat-out");
+    if (!out || els.some(function (e) { return !e; })) return;
+    var r = battery.apply(null, els.map(function (e) { return parseFloat(e.value); }));
+    if (!r) { out.innerHTML = '<span class="tool-err">四格都要填正常数字：容量、电压、负载大于 0，可用比例在 1–100 之间。</span>';
+      announce("电池续航：四格都要填正常数字，可用比例 1 到 100。"); return; }
+    out.innerHTML = "总能量 <b>" + num(r.wh, 2) + " Wh</b> · 可用约 <b>" + num(r.usableWh, 2) +
+      " Wh</b><br>按这个平均负载，续航约 <b>" + fmtDuration(r.hours * 3600) + "</b>（" +
+      num(r.hours, 2) + " 小时）";
+    announce("电池总能量 " + num(r.wh, 2) + " 瓦时，续航约 " + fmtDuration(r.hours * 3600) + "。");
+  }
+  [["tool-bat-mah", renderBattery], ["tool-bat-v", renderBattery],
+   ["tool-bat-w", renderBattery], ["tool-bat-eff", renderBattery],
+   ["tool-vswr", renderVswr], ["tool-cidr", renderSubnet], ["tool-dbm", renderDbm], ["tool-freq", renderRf], ["tool-dist", renderRf],
    ["tool-rate", renderRate], ["tool-size", renderRate]]
     .concat(["tx", "gt", "gr", "freq", "dist", "loss", "sens"].map(function (k) {
       return ["tool-lb-" + k, renderLink];
     }))
     .forEach(function (pair) { var el = $(pair[0]); if (el) el.addEventListener("input", pair[1]); });
-  renderSubnet(); renderDbm(); renderRf(); renderLink(); renderRate(); renderVswr();
+  renderSubnet(); renderDbm(); renderRf(); renderLink(); renderRate(); renderVswr(); renderBattery();
   liveReady = true; /* the first paint must not announce itself */
 })();
 
@@ -2267,5 +2289,28 @@
   b.addEventListener("click", function () {
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  });
+})();
+
+/* 快捷键帮助：按 ? 打开，Esc/按钮关闭。纯本地，无外连。 */
+(function () {
+  var dlg = null;
+  document.addEventListener("keydown", function (e) {
+    var t = e.target;
+    var typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+      t.tagName === "SELECT" || t.isContentEditable);
+    if (typing || e.ctrlKey || e.metaKey || e.altKey || e.key !== "?") return;
+    e.preventDefault();
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.className = "keys-help";
+      dlg.setAttribute("aria-label", "快捷键帮助");
+      dlg.innerHTML = "<h2>快捷键</h2><ul><li><kbd>?</kbd> 打开这份帮助</li><li><kbd>`</kbd> 终端彩蛋</li><li>小游戏页：方向键/WASD 移动，<kbd>空格</kbd> 暂停，<kbd>R</kbd> 重开，<kbd>Z</kbd> 撤销 2048</li></ul>" +
+        '<button type="button">关闭（Esc）</button>';
+      dlg.querySelector("button").addEventListener("click", function () { dlg.close(); });
+      dlg.addEventListener("click", function (ev) { if (ev.target === dlg) dlg.close(); });
+      document.body.appendChild(dlg);
+    }
+    if (!dlg.open) dlg.showModal();
   });
 })();

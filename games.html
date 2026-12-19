@@ -26,7 +26,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>小游戏 · Star Page</title>
 <link rel="stylesheet" href="style.css?v=20261219.7">
-<link rel="stylesheet" href="games.css?v=20261219.5">
+<link rel="stylesheet" href="games.css?v=20261219.6">
 </head><body>
 <a class="skip" href="#main">跳到正文</a>
 <main class="games-main" id="main" tabindex="-1">
@@ -43,7 +43,7 @@
   <section class="game-panel" role="tabpanel" id="panel-snake" data-game-panel="snake" aria-labelledby="tab-snake" tabindex="0">
     <p class="game-hud"><span>分数 <strong id="snake-score">0</strong></span><span>最高 <strong id="snake-best">0</strong></span><span>长度 <strong id="snake-length">3</strong></span></p>
     <canvas id="snake-canvas" width="384" height="384" role="img" aria-label="贪吃蛇游戏区：方向键、WASD、滑动或下方按钮控制，空格暂停，R 重开"></canvas>
-    <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束；障碍砖模式撞砖也结束。空格暂停 / 继续，R 重开。</p>
+    <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束；障碍砖模式撞砖也结束。每吃 5 个食物刷限时金苹果 +50 分。空格暂停 / 继续，R 重开。</p>
     <p class="game-status" id="snake-status" role="status"></p>
     <div class="game-controls">
       <button class="game-btn" type="button" id="snake-start">开始 / 继续</button>
@@ -101,5 +101,5 @@
 </div>
 
 </main>
-<script src="games.js?v=20261219.6" defer></script>
+<script src="games.js?v=20261219.7" defer></script>
 </body></html>

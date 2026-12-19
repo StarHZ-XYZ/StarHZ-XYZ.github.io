@@ -34,7 +34,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23070a12'/%3E%3Crect x='7' y='2' width='2' height='12' fill='%23e8eef7'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23e8eef7'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%237dd3fc'/%3E%3C/svg%3E">
   <!-- 改了 style.css / main.js 就把两处 ?v= 一起升一号，防 CDN 和浏览器缓存旧版（真发生过） -->
-  <link rel="stylesheet" href="style.css?v=20261219.7">
+  <link rel="stylesheet" href="style.css?v=20261219.8">
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
@@ -407,6 +407,23 @@
           <div class="fun-output tool-out" id="tool-vswr-out"></div>
           <p class="fun-fine">反射功率是没发出去、被弹回来的那部分。驻波比要在天线实际工作的频点上测，换频点结果就变。</p>
         </article>
+        <article class="fun-card">
+          <h3>电池续航估算</h3>
+          <p class="card-en">BATTERY / Wh</p>
+          <p>mAh 不能直接比续航，还得看电压。先换成 Wh（能量），再除以负载功率。</p>
+          <div class="fun-form tool-row">
+            <div><label class="fun-label" for="tool-bat-mah">容量（mAh）</label>
+            <input id="tool-bat-mah" type="number" step="any" min="0" value="5000"></div>
+            <div><label class="fun-label" for="tool-bat-v">标称电压（V）</label>
+            <input id="tool-bat-v" type="number" step="any" min="0" value="3.85"></div>
+            <div><label class="fun-label" for="tool-bat-w">平均负载（W）</label>
+            <input id="tool-bat-w" type="number" step="any" min="0" value="2"></div>
+            <div><label class="fun-label" for="tool-bat-eff">可用比例（%）</label>
+            <input id="tool-bat-eff" type="number" step="any" min="1" max="100" value="85"></div>
+          </div>
+          <div class="fun-output tool-out" id="tool-bat-out"></div>
+          <p class="fun-fine">可用比例把转换损耗、老化和留电量一起粗算进去，默认 85%。负载是平均功率，不是峰值；亮屏、信号差、发热都会让实际续航更短。</p>
+        </article>
         <article class="fun-card" id="tool-clock-card">
           <h3>世界时钟</h3>
           <p class="card-en">TIME ZONES · LOCAL</p>
@@ -482,7 +499,7 @@
         <summary>更新日志</summary>
         <p class="changelog-date">2026-12-19</p>
         <ul>
-          <li>工具箱加「驻波比与回波损耗」；贪吃蛇加障碍砖模式；两站加回到顶部按钮和可安装到主屏幕的清单（PWA manifest）；博客首页可按标签筛选文章。</li>
+          <li>工具箱加「电池续航估算」和「驻波比与回波损耗」；贪吃蛇加限时金苹果；两站按 ? 看快捷键；博客搜索支持方向键选结果；贪吃蛇加障碍砖模式；两站加回到顶部按钮和可安装到主屏幕的清单（PWA manifest）；博客首页可按标签筛选文章。</li>
           <li>动画刷新率无上限：星空、四季和游戏都跟随显示器刷新率（120/144Hz 全开），弱设备自动减少粒子数而不是降帧率；切后台仍暂停。工具箱加「速率与下载时间」，贪吃蛇加速度档；博客星空同步动态化，正文可调字号。</li>
           <li>安全加固：两站加内容安全策略（CSP）限制脚本与外连来源，加 security.txt；点赞接口加限流与来源校验。</li>
           <li>主站导航补「小游戏」入口，直达游戏页。</li>
@@ -545,7 +562,7 @@
   </div>
 
   <button class="to-top" id="to-top" type="button" aria-label="回顶部" hidden>↑</button>
-  <script src="main.js?v=20261219.8" defer></script>
+  <script src="main.js?v=20261219.9" defer></script>
 <button class="back-top" id="back-top" type="button" aria-label="回到顶部" hidden>↑</button>
 </body>
 </html>

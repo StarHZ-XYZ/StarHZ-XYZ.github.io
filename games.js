@@ -11,29 +11,43 @@
       {x:t,y:q},{x:q,y:t}];};
   SnakeGame.prototype.reset=function(){var c=Math.floor(this.size/2);
     this.snake=[{x:c,y:c},{x:c-1,y:c},{x:c-2,y:c}];this.dir={x:1,y:0};
-    this.queue=[];this.score=0;this.alive=true;this.ate=false;
+    this.queue=[];this.score=0;this.alive=true;this.ate=false;this.eaten=0;this.bonus=null;this.bonusLeft=0;this.ateBonus=false;
     this.deathReason=null;this.placeFood();};
   SnakeGame.prototype.placeFood=function(){var free=[];
     for(var y=0;y<this.size;y++)for(var x=0;x<this.size;x++)
       if(!this.snake.some(function(s){return s.x===x&&s.y===y;})&&
          !this.obstacles.some(function(s){return s.x===x&&s.y===y;}))free.push({x:x,y:y});
     this.food=free.length?free[Math.floor(this.rand()*free.length)]:null;};
+  SnakeGame.prototype.placeBonus=function(){var free=[];
+    for(var y=0;y<this.size;y++)for(var x=0;x<this.size;x++)
+      if(!this.snake.some(function(s){return s.x===x&&s.y===y;})&&
+         !this.obstacles.some(function(s){return s.x===x&&s.y===y;})&&
+         !(this.food&&this.food.x===x&&this.food.y===y))free.push({x:x,y:y});
+    this.bonus=free.length?free[Math.floor(this.rand()*free.length)]:null;
+    this.bonusLeft=this.bonus?40:0;};
   SnakeGame.prototype.setDir=function(x,y){
     var last=this.queue.length?this.queue[this.queue.length-1]:this.dir;
     if((last.x===-x&&last.y===-y)||(last.x===x&&last.y===y))return;
     if(this.queue.length<3)this.queue.push({x:x,y:y});};
-  SnakeGame.prototype.step=function(){this.ate=false;if(!this.alive)return false;
+  SnakeGame.prototype.step=function(){this.ate=false;this.ateBonus=false;if(!this.alive)return false;
     if(this.queue.length)this.dir=this.queue.shift();
     var head={x:(this.snake[0].x+this.dir.x+this.size)%this.size,
       y:(this.snake[0].y+this.dir.y+this.size)%this.size}; /* 穿墙 wrap，只有撞自己才死 */
     var eating=this.food&&head.x===this.food.x&&head.y===this.food.y;
-    var body=eating?this.snake:this.snake.slice(0,-1);
+    var eatingBonus=this.bonus&&head.x===this.bonus.x&&head.y===this.bonus.y;
+    var body=(eating||eatingBonus)?this.snake:this.snake.slice(0,-1);
     if(this.obstacles.some(function(s){return s.x===head.x&&s.y===head.y;})){
       this.alive=false;this.deathReason="obstacle";return false;}
     if(body.some(function(s){return s.x===head.x&&s.y===head.y;})){
       this.alive=false;this.deathReason="self";return false;}
     this.snake.unshift(head);
-    if(eating){this.score+=10;this.ate=true;this.placeFood();}else this.snake.pop();
+    if(eating){this.score+=10;this.ate=true;this.eaten++;this.placeFood();
+      if(this.eaten%5===0&&!this.bonus)this.placeBonus();}
+    else if(eatingBonus){this.score+=50;this.ate=true;this.ateBonus=true;
+      this.bonus=null;this.bonusLeft=0;}
+    else this.snake.pop();
+    if(this.bonus&&!eatingBonus&&!eating){this.bonusLeft--;
+      if(this.bonusLeft<=0){this.bonus=null;this.bonusLeft=0;}}
     return true;};
   SnakeGame.prototype.interval=function(){return snakeInterval(this.score,"normal");};
   /* 速度档：慢/标准/快只缩放步进间隔，分数越高越快的曲线不变 */
@@ -202,6 +216,14 @@
       ctx.fillStyle="#fbbf24";ctx.beginPath();ctx.arc(fx,fy,fs/2,0,Math.PI*2);ctx.fill();
       ctx.restore();ctx.fillStyle="#fff7d6";
       ctx.beginPath();ctx.arc(fx-fs/6,fy-fs/6,fs/7,0,Math.PI*2);ctx.fill();}
+    if(snake.bonus){var bx=snake.bonus.x*s+s/2,by=snake.bonus.y*s+s/2;
+      ctx.save();ctx.shadowColor="#f59e0b";ctx.shadowBlur=reduced?0:14;
+      ctx.fillStyle="#f59e0b";ctx.beginPath();
+      ctx.arc(bx,by,s*0.34,0,Math.PI*2);ctx.fill();ctx.restore();
+      ctx.strokeStyle="#fff7d6";ctx.lineWidth=2;ctx.beginPath();
+      ctx.arc(bx,by,s*0.42,-Math.PI/2,-Math.PI/2+Math.PI*2*(snake.bonusLeft/40));ctx.stroke();
+      ctx.fillStyle="#451a03";ctx.font="bold "+Math.round(s*0.42)+"px sans-serif";
+      ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("★",bx,by+1);}
     var dead=!snake.alive,deathT=dead&&deathAt?Math.min(1,(now-deathAt)/550):0;
     for(var i=snake.snake.length-1;i>=0;i--){
       var cur=snake.snake[i],prev=prevSnake[Math.min(i,prevSnake.length-1)]||cur;
@@ -241,7 +263,7 @@
           if(n-deathAt<600)requestAnimationFrame(deathFrame);})(now);
         return;}
       lastStepAt+=stepMs;
-      if(snake.ate){snakeHud();pop($("snake-score"));
+      if(snake.ate){snakeHud(snake.ateBonus?"金苹果 +50！":"");pop($("snake-score"));
         if(foodBefore&&!reduced)for(var i=0;i<10;i++){
           var a=Math.random()*Math.PI*2,v=0.5+Math.random()*1.1;
           particles.push({x:foodBefore.x,y:foodBefore.y,
