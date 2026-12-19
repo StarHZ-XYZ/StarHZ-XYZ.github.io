@@ -8,7 +8,12 @@
 .game-tabs button:hover,.game-btn:hover{transform:translateY(-1px)}
 .game-tabs button:active,.game-btn:active,.dpad button:active{transform:scale(.96)}
 .game-tabs button[aria-selected="true"]{background:#7dd3fc;color:#04121f;font-weight:700}
-.game-tabs button:focus-visible,.game-btn:focus-visible,.memory-card:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.games button:focus-visible,.games select:focus-visible,.game-panel:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.game-btn:disabled{opacity:.45;cursor:default}
+.game-btn:disabled:hover{transform:none}
+.game-select{min-height:44px;padding:8px 10px;background:#0e1526;color:#e8eef7;
+  border:1px solid #26314d;font:inherit;cursor:pointer}
+.game-controls label{display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .game-panel{border:1px solid #26314d;background:rgba(15,21,38,.78);padding:16px;
   animation:panel-in .3s ease both}
 @keyframes panel-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -35,7 +40,7 @@
   width:calc((100% - 24px)/4);height:calc((100% - 24px)/4);
   display:flex;align-items:center;justify-content:center;border-radius:6px;
   font-family:ui-monospace,Consolas,monospace;font-weight:700;
-  font-size:clamp(18px,6vw,30px);color:#e8eef7;will-change:transform;
+  font-size:clamp(18px,6vw,30px);color:#e8eef7;/* no permanent will-change: up to 16 idle layers */
   transition:transform .14s ease-in-out}
 .g2048-tile.tile-new{animation:tile-new .22s ease both}
 @keyframes tile-new{from{scale:.2;opacity:0}60%{scale:1.12;opacity:1}to{scale:1}}
@@ -50,6 +55,8 @@
 /* 记忆翻牌：3D 翻转 */
 #memory-board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
   width:min(100%,420px);margin:0 auto;perspective:700px}
+#memory-board[data-pairs="6"]{grid-template-columns:repeat(3,1fr);width:min(100%,360px)}
+#memory-board[data-pairs="10"]{grid-template-columns:repeat(5,1fr);width:min(100%,480px)}
 .memory-card{aspect-ratio:1;min-height:44px;padding:0;background:none;border:none;
   cursor:pointer;font-size:clamp(20px,7vw,34px)}
 .memory-inner{display:block;position:relative;width:100%;height:100%;

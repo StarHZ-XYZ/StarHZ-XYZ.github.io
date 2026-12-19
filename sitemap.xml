@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- 只列真实独立页面；首页锚点板块不是独立 URL，不进 sitemap。
+     没有可信的修改日期就不写 lastmod，不拿构建/发布日期冒充内容更新。 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://starhz-xyz.github.io/</loc>
+  </url>
+  <url>
+    <loc>https://starhz-xyz.github.io/games.html</loc>
   </url>
 </urlset>

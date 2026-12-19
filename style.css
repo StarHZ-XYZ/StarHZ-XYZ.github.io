@@ -1194,3 +1194,21 @@ section[id]{scroll-margin-top:0}
 @keyframes section-arrive{from{opacity:.35}to{opacity:1}}
 .section-arrive{animation:section-arrive .45s ease}
 @media (prefers-reduced-motion:reduce){.section-arrive{animation:none}}
+
+/* perf/mobile pass 2026-12-19 (round 1):
+   - backdrop-filter over two always-animating full-screen canvases
+     forces the browser to re-blur the bar region every canvas frame;
+     on phone/tablet widths the bar and season switch go near-opaque
+     instead (blog already made this call). Desktop keeps the blur.
+   - inputs never below 16px, so iOS Safari does not auto-zoom on
+     focus (cal-addrow inherited 15px at 241-359px before this).
+   - nav scroller does not chain overscroll to the page/back gesture;
+     manipulation removes double-tap-zoom tap delay where it remains. */
+@media (max-width:899px){
+  .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(7,10,18,.94)}
+  .season-switch{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(9,13,24,.95)}
+}
+.topbar nav{overscroll-behavior-x:contain}
+.fun-form input,.fun-form select{font-size:max(16px,1rem)}
+.cal-addrow input{font-size:max(16px,1em)}
+a,button,input,select,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}

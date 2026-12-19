@@ -9,7 +9,15 @@
   if (!ctx) return; /* canvas blocked: this module dies alone, not the site */
   var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var stars = [];
-  var w = 0, h = 0, raf = 0, t = 0;
+  var w = 0, h = 0, raf = 0, t = 0, lastFrame = 0;
+  /* Alpha is quantised to 17 prebuilt strings: the old code built a
+     fresh "rgba(...)" string (with toFixed) for every star on every
+     frame -- up to ~180 allocations/frame for a background twinkle. */
+  var STAR_FILL = [], CROSS_FILL = [];
+  for (var ai = 0; ai <= 16; ai++) {
+    STAR_FILL.push("rgba(232, 238, 247," + (ai / 16).toFixed(3) + ")");
+    CROSS_FILL.push("rgba(125, 211, 252," + (ai / 16).toFixed(3) + ")");
+  }
 
   function resize(keepStars) {
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -72,10 +80,10 @@
     for (var i = 0; i < stars.length; i++) {
       var s = stars[i];
       var tw = 0.55 + 0.45 * Math.sin(s.p + t * 0.001 * s.v);
-      ctx.fillStyle = "rgba(232, 238, 247," + (0.35 + tw * 0.6).toFixed(3) + ")";
+      ctx.fillStyle = STAR_FILL[Math.round((0.35 + tw * 0.6) * 16)];
       ctx.fillRect(s.x, s.y, s.s, s.s);
       if (s.s === 2) { // faint cross on the bright ones
-        ctx.fillStyle = "rgba(125, 211, 252," + (tw * 0.35).toFixed(3) + ")";
+        ctx.fillStyle = CROSS_FILL[Math.round(tw * 0.35 * 16)];
         ctx.fillRect(s.x - 3, s.y, 8, 1);
         ctx.fillRect(s.x, s.y - 3, 1, 8);
       }
@@ -83,12 +91,19 @@
     drawOrbit();
   }
 
+  /* 30fps is plenty for a seconds-period twinkle and halves the
+     full-screen clear/composite work of both background canvases
+     (they repaint the whole viewport every drawn frame). 32ms, not
+     33.3, so 60Hz jitter does not drop it to 20fps. */
   function loop(now) {
-    frame(now);
     raf = window.requestAnimationFrame(loop);
+    if (now - lastFrame < 32) return;
+    lastFrame = now;
+    frame(now);
   }
   function start() {
     stop();
+    lastFrame = 0;
     if (reduce.matches) { frame(4000); return; } // one static sky
     raf = window.requestAnimationFrame(loop);
   }
@@ -170,7 +185,7 @@
     [.92,.18],[.42,.28],[.5,.72],[.12,.42],[.06,1],[-.06,1],[-.12,.42],
     [-.5,.72],[-.42,.28],[-.92,.18],[-.6,.02],[-.88,-.38],[-.42,-.28],
     [-.5,-.78],[-.16,-.5]];
-  var w = 0, h = 0, raf = 0, last = 0;
+  var w = 0, h = 0, raf = 0, last = 0, summerGlow = null;
   var particles = [], current = "winter", choice = "auto";
 
   function seasonForMonth(m) {
@@ -215,6 +230,17 @@
       p.s = rand(1, 3.2); p.vy = 24 + p.s * rand(12, 18); p.vx = rand(-8, 12);
       p.rotV = 0; p.a = rand(0.4, 0.95);
     }
+    /* Fill strings are built once per particle, not once per frame.
+       Summer alpha pulses, so it gets 17 quantised variants. */
+    p.fill = "rgba(" + p.color + "," + p.a + ")";
+    if (current === "summer") {
+      p.fills = []; p.glowFills = [];
+      for (var i = 0; i <= 16; i++) {
+        var a = p.a * i / 16;
+        p.fills.push("rgba(" + p.color + "," + a.toFixed(3) + ")");
+        p.glowFills.push("rgba(" + p.color + "," + (a * 0.18).toFixed(3) + ")");
+      }
+    }
     return p;
   }
 
@@ -234,7 +260,7 @@
 
   function drawPetal(p) {
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-    ctx.fillStyle = "rgba(" + p.color + "," + p.a + ")";
+    ctx.fillStyle = p.fill;
     ctx.beginPath();
     ctx.moveTo(0, -p.s);
     ctx.bezierCurveTo(p.s * 0.9, -p.s * 0.4, p.s * 0.6, p.s * 0.8, 0, p.s);
@@ -243,7 +269,7 @@
   }
   function drawLeaf(p) {
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-    ctx.fillStyle = "rgba(" + p.color + "," + p.a + ")";
+    ctx.fillStyle = p.fill;
     ctx.beginPath();
     for (var i = 0; i < MAPLE.length; i++) {
       var x = MAPLE[i][0] * p.s, y = MAPLE[i][1] * p.s;
@@ -252,23 +278,26 @@
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
   function drawDot(p, now, glow) {
-    var a = p.a;
-    if (glow) a *= 0.55 + 0.45 * Math.sin(p.phase + now * 0.0012);
     if (glow) {
-      ctx.fillStyle = "rgba(" + p.color + "," + (a * 0.18).toFixed(3) + ")";
+      var k = Math.round((0.55 + 0.45 * Math.sin(p.phase + now * 0.0012)) * 16);
+      ctx.fillStyle = p.glowFills[k];
       ctx.beginPath(); ctx.arc(p.x, p.y, p.s * 4, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = "rgba(" + p.color + "," + a.toFixed(3) + ")";
+      ctx.fillStyle = p.fills[k];
+    } else ctx.fillStyle = p.fill;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill();
   }
 
   function frame(dt, now) {
     ctx.clearRect(0, 0, w, h);
     if (current === "summer") { // quiet warm glow, upper right
-      var g = ctx.createRadialGradient(w * 0.86, -40, 0, w * 0.86, -40, Math.max(w, h) * 0.55);
-      g.addColorStop(0, "rgba(251,191,36,0.13)");
-      g.addColorStop(1, "rgba(251,191,36,0)");
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      /* Gradient object is cached per viewport size; recreating it
+         every frame was pure allocation (the fill itself stays). */
+      if (!summerGlow) {
+        summerGlow = ctx.createRadialGradient(w * 0.86, -40, 0, w * 0.86, -40, Math.max(w, h) * 0.55);
+        summerGlow.addColorStop(0, "rgba(251,191,36,0.13)");
+        summerGlow.addColorStop(1, "rgba(251,191,36,0)");
+      }
+      ctx.fillStyle = summerGlow; ctx.fillRect(0, 0, w, h);
     }
     for (var i = 0; i < particles.length; i++) {
       var p = particles[i];
@@ -287,6 +316,7 @@
 
   function loop(now) {
     raf = window.requestAnimationFrame(loop);
+    if (last && now - last < 32) return; /* 30fps, same as the sky */
     if (!last) { last = now; return; }
     var dt = Math.min((now - last) / 1000, 0.05);
     last = now;
@@ -320,6 +350,7 @@
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    summerGlow = null;
   }
 
   if (box) {
@@ -1605,8 +1636,18 @@
   var btn = document.getElementById("to-top");
   if (!btn) return;
   var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
-  function toggle() { btn.hidden = window.scrollY < 900; }
-  window.addEventListener("scroll", toggle, { passive: true }); toggle();
+  /* Scroll fires far more often than frames; coalesce to one check
+     per frame and only touch the DOM when visibility actually flips. */
+  var shown = null, ticking = false;
+  function toggle() {
+    ticking = false;
+    var show = window.scrollY >= 900;
+    if (show === shown) return;
+    shown = show; btn.hidden = !show;
+  }
+  window.addEventListener("scroll", function () {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(toggle); }
+  }, { passive: true }); toggle();
   btn.addEventListener("click", function () {
     window.scrollTo({ top: 0, behavior: reduce.matches ? "auto" : "smooth" });
     /* the button hides itself at the top; do not drop keyboard focus */

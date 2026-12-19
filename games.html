@@ -3,33 +3,53 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; manifest-src 'none'; media-src 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="description" content="Star Page 小游戏：贪吃蛇、2048、记忆翻牌。纯本地，不联网。">
+<meta name="description" content="Star Page 小游戏：贪吃蛇（穿墙、只撞自己才结束）、2048、记忆翻牌。纯本地运行，不联网、不统计，最高分只存在自己的浏览器里。">
 <meta name="color-scheme" content="dark"><meta name="theme-color" content="#070a12">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://starhz-xyz.github.io/games.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Star Page（RJY）">
+<meta property="og:title" content="小游戏 · Star Page">
+<meta property="og:description" content="贪吃蛇、2048、记忆翻牌。纯本地运行，不联网、不统计。">
+<meta property="og:url" content="https://starhz-xyz.github.io/games.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://starhz-xyz.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Star Page 分享图：深色星空、像素星和站名">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="小游戏 · Star Page">
+<meta name="twitter:description" content="贪吃蛇、2048、记忆翻牌。纯本地运行，不联网、不统计。">
+<meta name="twitter:image" content="https://starhz-xyz.github.io/og.png">
+<meta name="twitter:image:alt" content="Star Page 分享图：深色星空、像素星和站名">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"小游戏 · Star Page","url":"https://starhz-xyz.github.io/games.html","description":"Star Page 小游戏：贪吃蛇（穿墙、只撞自己才结束）、2048、记忆翻牌。纯本地运行，不联网、不统计，最高分只存在自己的浏览器里。","inLanguage":"zh-CN","isPartOf":{"@type":"WebSite","name":"Star Page（RJY）","url":"https://starhz-xyz.github.io/"}}</script>
 <title>小游戏 · Star Page</title>
-<link rel="stylesheet" href="style.css?v=20261219.4">
-<link rel="stylesheet" href="games.css?v=20261219.3">
+<link rel="stylesheet" href="style.css?v=20261219.5">
+<link rel="stylesheet" href="games.css?v=20261219.5">
 </head><body>
-<main class="games-main">
+<a class="skip" href="#main">跳到正文</a>
+<main class="games-main" id="main" tabindex="-1">
 <p><a href="index.html">← 回 Star Page 主站</a> · <a href="https://star-log.pages.dev/games.html" rel="noopener noreferrer">博客那边也能玩</a></p>
 <h1>小游戏</h1>
 <p>摸鱼专区。三个小游戏纯本地运行，不联网、不统计，最高分只存在你自己的浏览器里。</p>
 <div class="games">
   <div class="game-tabs" role="tablist" aria-label="选择游戏">
-    <button type="button" role="tab" data-game-tab="snake" aria-selected="true">贪吃蛇</button>
-    <button type="button" role="tab" data-game-tab="2048" aria-selected="false">2048</button>
-    <button type="button" role="tab" data-game-tab="memory" aria-selected="false">记忆翻牌</button>
+    <button type="button" role="tab" id="tab-snake" data-game-tab="snake" aria-selected="true" aria-controls="panel-snake">贪吃蛇</button>
+    <button type="button" role="tab" id="tab-2048" data-game-tab="2048" aria-selected="false" aria-controls="panel-2048" tabindex="-1">2048</button>
+    <button type="button" role="tab" id="tab-memory" data-game-tab="memory" aria-selected="false" aria-controls="panel-memory" tabindex="-1">记忆翻牌</button>
   </div>
 
-  <section class="game-panel" data-game-panel="snake" aria-label="贪吃蛇">
+  <section class="game-panel" role="tabpanel" id="panel-snake" data-game-panel="snake" aria-labelledby="tab-snake" tabindex="0">
     <p class="game-hud"><span>分数 <strong id="snake-score">0</strong></span><span>最高 <strong id="snake-best">0</strong></span></p>
-    <canvas id="snake-canvas" width="384" height="384" aria-label="贪吃蛇游戏区"></canvas>
-    <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束。</p>
+    <canvas id="snake-canvas" width="384" height="384" role="img" aria-label="贪吃蛇游戏区：方向键、WASD、滑动或下方按钮控制，空格暂停，R 重开"></canvas>
+    <p class="game-hint">撞墙会从对面穿出来，只有碰到自己身体才结束。空格暂停 / 继续，R 重开。</p>
     <p class="game-status" id="snake-status" role="status"></p>
     <div class="game-controls">
       <button class="game-btn" type="button" id="snake-start">开始 / 继续</button>
       <button class="game-btn" type="button" id="snake-pause">暂停</button>
+      <button class="game-btn" type="button" id="snake-restart">重开</button>
     </div>
-    <div class="dpad" aria-label="方向按钮">
+    <div class="dpad" role="group" aria-label="方向按钮">
       <span class="spacer"></span><button type="button" data-snake-dir="up" aria-label="向上">↑</button><span class="spacer"></span>
       <button type="button" data-snake-dir="left" aria-label="向左">←</button>
       <button type="button" data-snake-dir="down" aria-label="向下">↓</button>
@@ -37,23 +57,35 @@
     </div>
   </section>
 
-  <section class="game-panel" data-game-panel="2048" aria-label="2048" hidden>
+  <section class="game-panel" role="tabpanel" id="panel-2048" data-game-panel="2048" aria-labelledby="tab-2048" tabindex="0" hidden>
     <p class="game-hud"><span>分数 <strong id="g2048-score">0</strong></span><span>最高 <strong id="g2048-best">0</strong></span></p>
-    <div id="g2048-board" aria-label="2048 游戏区"></div>
+    <div id="g2048-board" role="group" aria-label="2048 游戏区：方向键或滑动合并相同数字，Z 撤销一步"></div>
     <p class="game-status" id="g2048-status" role="status"></p>
-    <div class="game-controls"><button class="game-btn" type="button" id="g2048-new">新局</button></div>
+    <div class="game-controls">
+      <button class="game-btn" type="button" id="g2048-undo" disabled>撤销一步</button>
+      <button class="game-btn" type="button" id="g2048-new">新局</button>
+    </div>
   </section>
 
-  <section class="game-panel" data-game-panel="memory" aria-label="记忆翻牌" hidden>
+  <section class="game-panel" role="tabpanel" id="panel-memory" data-game-panel="memory" aria-labelledby="tab-memory" tabindex="0" hidden>
     <p class="game-hud"><span>步数 <strong id="memory-moves">0</strong></span><span>最佳步数 <strong id="memory-best">—</strong></span></p>
-    <div id="memory-board" aria-label="记忆翻牌游戏区"></div>
+    <div id="memory-board" role="group" aria-label="记忆翻牌游戏区"></div>
     <p class="game-status" id="memory-status" role="status"></p>
-    <div class="game-controls"><button class="game-btn" type="button" id="memory-new">洗牌重开</button></div>
+    <div class="game-controls">
+      <label for="memory-level">难度
+        <select class="game-select" id="memory-level">
+          <option value="6">简单 · 6 对</option>
+          <option value="8" selected>普通 · 8 对</option>
+          <option value="10">困难 · 10 对</option>
+        </select>
+      </label>
+      <button class="game-btn" type="button" id="memory-new">洗牌重开</button>
+    </div>
   </section>
   <p class="game-status">纯本地小游戏，不联网、不统计；最高分只存在你自己的浏览器里。</p>
   <noscript><p class="game-status">小游戏需要 JavaScript 在本地运行。</p></noscript>
 </div>
 
 </main>
-<script src="games.js?v=20261219.3" defer></script>
+<script src="games.js?v=20261219.4" defer></script>
 </body></html>
