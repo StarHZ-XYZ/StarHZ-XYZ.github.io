@@ -1,0 +1,4 @@
+Contact: https://github.com/StarHZ-XYZ/StarHZ-XYZ.github.io/issues
+Expires: 2027-12-19T00:00:00.000Z
+Preferred-Languages: zh, en
+Canonical: https://starhz-xyz.github.io/.well-known/security.txt
