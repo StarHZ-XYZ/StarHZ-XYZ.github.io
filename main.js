@@ -1158,8 +1158,8 @@
 })();
 
 /* ===== 点赞：自己的 Cloudflare Worker + KV，见 like-worker/README.md =====
-   点赞本身页面打开不请求；点赞区滚进视口才读一次总数。没填地址就什么都不连、
-   不显示假数字。 */
+   按钮在右上角顶栏，可见时才读一次总数（顶栏常驻，实际即页面打开时）。
+   没填地址就什么都不连、不显示假数字。 */
 (function () {
   // 部署后把 Worker 地址填这里（末尾不要斜杠），例如
   // "https://star-page-like.你的子域.workers.dev"
@@ -1265,7 +1265,7 @@
   if (typeof window !== "undefined") window.__likeTools = { initLike: initLike, LIKE_API: LIKE_API };
   if (typeof document === "undefined") return;
   var els = {
-    box: document.getElementById("like-box"),
+    box: document.getElementById("like-btn"),
     btn: document.getElementById("like-btn"),
     label: document.getElementById("like-label"),
     count: document.getElementById("like-count"),

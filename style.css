@@ -1135,3 +1135,57 @@ section[id]{scroll-margin-top:0}
   .fun-wide{grid-column:1 / -1}
   .cal-layout{column-gap:calc(env(viewport-segment-left 1 0) - env(viewport-segment-right 0 0) + 28px)}
 }
+
+/* like button in the top-right of the sticky bar (2026-12-19).
+   Desktop: brand | nav | like in a 3-column grid; the nav column is
+   minmax(0,1fr) and scrolls internally, so the button can never push
+   it off-screen (the old overflow bug). Phone: brand + like share the
+   first row (like at the right corner), nav keeps its own full-width
+   scroller row below, unchanged. */
+.topbar{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:16px;
+}
+.topbar nav{
+  justify-self:end;min-width:0;max-width:100%;
+  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+.topbar nav::-webkit-scrollbar{display:none}
+.topbar nav a{flex:0 0 auto;white-space:nowrap}
+.like-top{
+  justify-self:end;gap:8px;min-height:44px;min-width:44px;
+  padding:8px 14px;font-size:.92rem;white-space:nowrap;
+}
+.like-top .like-star{font-size:1.1rem}
+.like-top .like-count{font-size:.95rem}
+@media (max-width:899px){
+  .topbar{
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand like" "nav nav";
+    row-gap:2px;
+  }
+  .brand{grid-area:brand;justify-self:start}
+  .like-top{grid-area:like}
+  .topbar nav{grid-area:nav;justify-self:stretch}
+}
+@media (max-width:599px){
+  /* compact: star + count only; aria-label still names the button */
+  .like-top{padding:8px 10px}
+  .like-top #like-label{display:none}
+}
+@media (max-width:240px){
+  .like-top{min-height:44px;padding:6px 8px}
+  .like{padding-top:0}
+}
+@media print{ .like-top{display:none} }
+.like-top{width:auto}
+@media (min-width:900px) and (max-width:1150px){
+  .topbar nav{
+    -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);
+    mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);
+    padding-right:24px;
+  }
+}
